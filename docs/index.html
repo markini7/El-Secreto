@@ -89,6 +89,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .pbox{width:61px;height:54px;border-radius:6px;background:linear-gradient(#e6e6e6,#fff 40%);box-shadow:inset 0 2px 4px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 .pbox.f::after{content:"";width:14px;height:14px;border-radius:50%;background:#111}
 #passMsg{margin-top:18px;font-size:14px;font-weight:bold;color:#ff8a80;min-height:18px}
+#pass.disabled .pbox{opacity:.35}
+#pass.disabled .key:not(.dark){opacity:.45;pointer-events:none}
 #keypad{position:absolute;left:0;right:0;bottom:0;height:240px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);background:#000;gap:1px;border-top:1px solid #000}
 .key{background:linear-gradient(#5a6577,#3a4352 50%,#2e3644 51%,#262d39);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .key b{font-size:28px;line-height:28px;text-shadow:0 -1px 0 #000}
@@ -381,7 +383,9 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
-  passcode: '0000',
+  // El código no se guarda tal cual, sino su huella (hash). Para cambiarlo,
+  // abre la consola del navegador, ejecuta hashCode('1234') y pega el resultado aquí.
+  passHash: '1tv9rmqxqxq',
   carrier: 'ES Móvil',
 };
 
@@ -443,12 +447,20 @@ const PHOTOS = [
 PHOTOS.forEach(p => p.uri = svgURI(p.svg));
 
 const WALLS = [
+  { id: 'luna', name: 'Luna', img: 'img/luna.jpg' },
   { id: 'noche', name: 'Noche' },
   { id: 'mar', name: 'Mar' },
   { id: 'hierba', name: 'Hierba' },
 ];
-let wallpaper = store.get('wall', 'noche');
-function applyWall() { $('#lockWall').style.backgroundImage = svgURI(PICS[wallpaper] || PICS.noche); }
+let wallpaper = store.get('wall2', 'luna');
+function wallBG(id) { const w = WALLS.find(x => x.id === id) || WALLS[0]; return w.img ? `url("${w.img}")` : svgURI(PICS[w.id]); }
+function applyWall() {
+  const el = $('#lockWall'), w = WALLS.find(x => x.id === wallpaper) || WALLS[0];
+  el.style.backgroundImage = wallBG(w.id);
+  // La foto de la Luna va pegada abajo para que el casco quede entre las dos barras
+  el.style.backgroundPosition = w.img ? 'center bottom' : 'center';
+  el.style.backgroundColor = w.img ? '#101010' : '';
+}
 applyWall();
 
 /* =========================================================
@@ -565,7 +577,31 @@ $('#keypad').innerHTML = KEYS.map(([k, l]) => k === 'cancel' ? `<button class="k
   : `<button class="key" data-k="${k}"><b>${k}</b><small>${l || '&nbsp;'}</small></button>`).join('');
 $('#keypad').addEventListener('click', e => { const b = e.target.closest('.key'); if (b) passKey(b.dataset.k); });
 
-function showPass() { code = ''; drawBoxes(); $('#passMsg').textContent = ''; $('#pass').classList.add('show'); }
+function hashCode(s) {
+  let h1 = 0xdeadbeef ^ 0x51, h2 = 0x41c6ce57 ^ 0x51;
+  for (const ch of 'elsecreto:' + s) { const c = ch.charCodeAt(0); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+/* Bloqueo por intentos fallidos, como en un iPhone de verdad:
+   6 fallos = 1 minuto, 7 = 5 minutos, 8 = 15 minutos, 9 o más = 60 minutos cada vez */
+let fails = store.get('fails', 0), lockUntil = store.get('lockUntil', 0);
+const lockMinutes = n => n < 6 ? 0 : n === 6 ? 1 : n === 7 ? 5 : n === 8 ? 15 : 60;
+function updateDisabled() {
+  const left = lockUntil - Date.now(), dis = left > 0;
+  $('#pass').classList.toggle('disabled', dis);
+  if (dis) {
+    const m = Math.ceil(left / 60000);
+    $('#passTitle').textContent = 'iPhone desactivado';
+    $('#passMsg').textContent = `Inténtalo de nuevo en ${m} minuto${m > 1 ? 's' : ''}`;
+  } else if ($('#passTitle').textContent !== 'Introduzca el código') {
+    $('#passTitle').textContent = 'Introduzca el código'; $('#passMsg').textContent = '';
+  }
+  return dis;
+}
+setInterval(updateDisabled, 1000);
+function showPass() { code = ''; drawBoxes(); $('#passMsg').textContent = ''; $('#pass').classList.add('show'); updateDisabled(); }
 function hidePass() { $('#pass').classList.remove('show'); }
 function drawBoxes() { $$('.pbox').forEach((b, i) => b.classList.toggle('f', i < code.length)); }
 function passKey(k) {
@@ -573,16 +609,19 @@ function passKey(k) {
   click(1500, .03);
   if (k === 'cancel') { hidePass(); return; }
   if (k === 'del') { code = code.slice(0, -1); drawBoxes(); return; }
-  if (code.length >= 4) return;
+  if (code.length >= 4 || updateDisabled()) return;
   code += k; drawBoxes(); $('#passMsg').textContent = '';
   if (code.length === 4) setTimeout(checkCode, 180);
 }
 function checkCode() {
-  if (code === CONFIG.passcode) { unlock(); return; }
+  if (hashCode(code) === CONFIG.passHash) { fails = 0; store.set('fails', 0); unlock(); return; }
+  fails++; store.set('fails', fails);
   const bx = $('#passBoxes'); bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
   if (navigator.vibrate) navigator.vibrate(200);
-  $('#passMsg').textContent = 'Código incorrecto';
+  $('#passMsg').textContent = fails === 1 ? '1 intento fallido' : `${fails} intentos fallidos`;
   code = ''; setTimeout(drawBoxes, 250);
+  const m = lockMinutes(fails);
+  if (m) { lockUntil = Date.now() + m * 60000; store.set('lockUntil', lockUntil); setTimeout(updateDisabled, 450); }
 }
 
 function unlock() {
@@ -878,10 +917,10 @@ APPS.ajustes = {
       nav.push({ title: 'Brillo', el });
     }
     function wallPage() {
-      const box = h(`<div class="grouped"><div class="ghead">Fondos</div><div style="display:grid;grid-template-columns:repeat(3,96px);gap:8px;justify-content:center">${WALLS.map(w => `<div data-w="${w.id}" style="height:140px;border-radius:6px;background-size:cover;border:3px solid ${w.id === wallpaper ? '#2a6ae0' : '#fff'};box-shadow:0 1px 3px rgba(0,0,0,.4);background-image:${svgURI(PICS[w.id]).replace(/"/g, "'")}"></div>`).join('')}</div><div class="gfoot">Toca un fondo para usarlo en la pantalla de bloqueo.</div></div>`);
+      const box = h(`<div class="grouped"><div class="ghead">Fondos</div><div style="display:grid;grid-template-columns:repeat(3,96px);gap:8px;justify-content:center">${WALLS.map(w => `<div data-w="${w.id}" style="height:140px;border-radius:6px;background-size:cover;border:3px solid ${w.id === wallpaper ? '#2a6ae0' : '#fff'};box-shadow:0 1px 3px rgba(0,0,0,.4);background-position:center bottom;background-color:#101010;background-image:${wallBG(w.id).replace(/"/g, "'")}"></div>`).join('')}</div><div class="gfoot">Toca un fondo para usarlo en la pantalla de bloqueo.</div></div>`);
       box.addEventListener('click', e => {
         const t = e.target.closest('[data-w]'); if (!t) return;
-        wallpaper = t.dataset.w; store.set('wall', wallpaper); applyWall();
+        wallpaper = t.dataset.w; store.set('wall2', wallpaper); applyWall();
         $$('[data-w]', box).forEach(x => x.style.borderColor = x === t ? '#2a6ae0' : '#fff');
         click(1000, .03);
       });

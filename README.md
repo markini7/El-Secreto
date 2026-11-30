@@ -7,7 +7,10 @@ El jugador empieza con el móvil bloqueado y tiene que investigar para descubrir
 
 Versión base de la interfaz, todavía sin misterio:
 
-- Pantalla de bloqueo con "desliza para desbloquear" y código de 4 cifras (por ahora **0000**).
+- Pantalla de bloqueo con "desliza para desbloquear". El fondo es la foto de Buzz Aldrin en la Luna
+  (Apolo 11, NASA, AS11-40-5903, dominio público) y el código es el año de esa foto.
+- Bloqueo por intentos fallidos como en un iPhone real: 6 fallos = 1 minuto, 7 = 5 min, 8 = 15 min, 9 o más = 60 min.
+- El código no aparece tal cual en el archivo: solo se guarda su huella (hash).
 - Pantalla de inicio con 12 apps y 4 en el dock.
 - Apps que funcionan: Calculadora, Notas (se guardan), Fotos (carrete y visor), Mensajes,
   Calendario, Reloj (reloj mundial y cronómetro), Teléfono (teclado), Mail, Ajustes
@@ -21,4 +24,5 @@ Versión base de la interfaz, todavía sin misterio:
 ## Dónde está
 
 Todo el juego está en un único archivo: `docs/index.html`.
-Se abre directamente en el navegador. El código de desbloqueo se cambia en `CONFIG` al principio del script.
+Se abre directamente en el navegador. Para cambiar el código: abre la consola del navegador con el juego cargado, ejecuta `hashCode('1234')`
+y pega el resultado en `CONFIG.passHash`, al principio del script.
