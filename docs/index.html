@@ -18,9 +18,12 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--page);color:var(--ink);overflow:hidden;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
 button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
-#stage{position:fixed;inset:0;background:radial-gradient(circle at 50% 38%,#2b2f36 0,#101114 60%,#050505 100%)}
+#stage{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:env(safe-area-inset-bottom,0px);background:#000;overflow:hidden}
 
-/* ---------- El teléfono ---------- */
+/* ---------- Solo la pantalla (sin marco) ---------- */
+#device{width:320px!important;height:var(--h,480px)!important;border-radius:0!important;box-shadow:none!important;background:#000!important}
+#device::after,#sleepBtn,#volBtns,#earpiece,#homeBtn{display:none!important}
+#screen{left:0!important;top:0!important;height:var(--h,480px)!important;box-shadow:none!important;border-radius:0!important}
 #device{position:absolute;left:50%;top:50%;width:372px;height:716px;transform:translate(-50%,-50%) scale(var(--s,1));border-radius:58px;
   background:linear-gradient(160deg,#1b1b1b,#030303 40%,#0b0b0b);
   box-shadow:0 0 0 2px #5d6066,0 0 0 4px #e7e9ec,0 0 0 6px #9a9da3,0 0 0 7px #4c4e52,0 40px 90px rgba(0,0,0,.8),inset 0 0 0 2px #2a2a2a,inset 0 2px 8px rgba(255,255,255,.08)}
@@ -394,7 +397,11 @@ const store = {
 const screenEl = $('#screen'), device = $('#device');
 let S = 1;
 function fit() {
-  S = Math.min(innerWidth / 392, innerHeight / 740);
+  const st = $('#stage'), W = st.clientWidth || innerWidth, H = st.clientHeight || innerHeight;
+  // La pantalla mide 320 de ancho; el alto se estira para llenar móviles altos
+  const hh = Math.round(Math.max(480, Math.min(720, 320 * H / W)));
+  device.style.setProperty('--h', hh + 'px');
+  S = Math.min(W / 320, H / hh);
   device.style.setProperty('--s', S);
 }
 addEventListener('resize', fit); fit();
@@ -593,7 +600,7 @@ function flyIcons() {
   $$('.aicon').forEach(a => {
     const cx = a.offsetLeft + 38 + (a.parentElement.id === 'dock' ? 0 : 0), cy = a.offsetTop + a.parentElement.offsetTop + 40;
     a.style.setProperty('--dx', ((cx - 160) * 1.6) + 'px');
-    a.style.setProperty('--dy', ((cy - 240) * 1.4) + 'px');
+    a.style.setProperty('--dy', ((cy - screenEl.offsetHeight / 2) * 1.4) + 'px');
     a.classList.remove('fly'); void a.offsetWidth; a.classList.add('fly');
   });
 }
@@ -619,6 +626,24 @@ $('#homeBtn').addEventListener('click', () => {
   if ($('#alertLayer').classList.contains('show')) hideAlert();
   if (state.app) closeApp();
 });
+/* Gestos (no hay botones físicos):
+   - deslizar hacia arriba desde el borde inferior = botón de inicio
+   - mantener pulsada la barra de estado 1 segundo = bloquear / apagar pantalla */
+function pressHome() { $('#homeBtn').click(); }
+let edge = null;
+screenEl.addEventListener('pointerdown', e => {
+  const r = screenEl.getBoundingClientRect();
+  if ((r.bottom - e.clientY) / S < 28) edge = { y: e.clientY };
+}, true);
+addEventListener('pointermove', e => {
+  if (edge && (edge.y - e.clientY) / S > 45) { edge = null; pressHome(); }
+}, true);
+addEventListener('pointerup', () => edge = null, true);
+let holdT = null;
+$('#status').addEventListener('pointerdown', () => { holdT = setTimeout(() => $('#sleepBtn').click(), 900); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('#status').addEventListener(ev, () => clearTimeout(holdT)));
+$('#off').addEventListener('click', () => screenOff(false));
+
 addEventListener('keydown', e => {
   if ($('#pass').classList.contains('show')) {
     if (/^[0-9]$/.test(e.key)) passKey(e.key);
