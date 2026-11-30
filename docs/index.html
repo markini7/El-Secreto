@@ -472,6 +472,16 @@ function sunflower() {
   for (let i = 0; i < 12; i++) s += `<ellipse cx="28.5" cy="15" rx="4.5" ry="9" fill="#ffd21f" stroke="#e0a300" stroke-width=".6" transform="rotate(${i * 30} 28.5 26)"/>`;
   return `<rect x="27.5" y="34" width="2.5" height="23" fill="#3a8a1e"/><path d="M29 46 q8 -6 14 -2 q-7 5 -14 2z" fill="#4ca52a"/>${s}<circle cx="28.5" cy="26" r="7" fill="#6b3b12"/><circle cx="28.5" cy="26" r="7" fill="url(#none)" stroke="#4a280a" stroke-width="1"/>`;
 }
+function gearPath(cx, cy, R, r, n) {
+  let d = ''; const st = 2 * Math.PI / n;
+  for (let i = 0; i < n; i++) {
+    const a = i * st - Math.PI / 2;
+    [[r, a], [R, a + st * .2], [R, a + st * .48], [r, a + st * .68]].forEach(([rad, an], j) => {
+      d += (i === 0 && j === 0 ? 'M' : 'L') + (cx + rad * Math.cos(an)).toFixed(2) + ' ' + (cy + rad * Math.sin(an)).toFixed(2);
+    });
+  }
+  return d + 'Z';
+}
 function gear(cx, cy, r, teeth, col) {
   let s = '';
   for (let i = 0; i < teeth; i++) s += `<rect x="${cx - 3}" y="${cy - r - 4}" width="6" height="8" rx="1" fill="${col}" transform="rotate(${i * 360 / teeth} ${cx} ${cy})"/>`;
@@ -496,11 +506,55 @@ const ICONS = {
   videos: { name: 'Vídeos', bg: G(0, '#f1f1f1', '#a7a7a7'), svg: () => `<rect x="7" y="13" width="43" height="30" rx="6" fill="#c62b22"/><rect x="11" y="17" width="35" height="22" rx="3" fill="#2b2b2b"/><path d="M24 22 L35 28 L24 34z" fill="#fff"/><rect x="20" y="44" width="17" height="3" rx="1" fill="#555"/>` },
   bolsa: { name: 'Bolsa', bg: G(0, '#3d3d3d', '#000'), svg: () => `${[16,26,36,46].map(y=>`<rect x="5" y="${y}" width="47" height=".8" fill="#444"/>`).join('')}<polyline points="5,42 14,36 20,40 28,24 35,30 43,14 52,18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>` },
   mapas: { name: 'Mapas', bg: G(0, '#ece6d6', '#d9d1bb'), svg: () => `<path d="M0 38 Q14 34 20 44 T57 46 V57 H0z" fill="#7fb7ea"/><rect x="34" y="0" width="23" height="18" fill="#a6d387"/><path d="M-2 22 L60 12" stroke="#f6c642" stroke-width="5"/><path d="M18 -2 L26 60" stroke="#fff" stroke-width="4"/><path d="M42 -2 L36 60" stroke="#fff" stroke-width="2.5"/><circle cx="31" cy="21" r="5" fill="#e03a2c" stroke="#8a160d"/><rect x="30.3" y="25" width="1.5" height="9" fill="#555"/>` },
-  tiempo: { name: 'Tiempo', bg: G(0, '#69b6ff', '#1757c4'), svg: () => `<circle cx="20" cy="20" r="11" fill="#ffd84a"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffef9c" stroke-width="1.5"/><text x="51" y="50" font-size="17" font-family="Helvetica,Arial" font-weight="bold" fill="#fff" text-anchor="end">23°</text>` },
+  tiempo: { name: 'Tiempo', bg: 'background:#2a74da', svg: () => `<defs>
+    <linearGradient id="tiS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset=".55" stop-color="#3b8de6"/><stop offset="1" stop-color="#1a56b8"/></linearGradient>
+    <radialGradient id="tiG" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff7c0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffe27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tiD" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd640"/><stop offset="1" stop-color="#f29a00"/></radialGradient>
+    <linearGradient id="tiC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef4fb"/><stop offset="1" stop-color="#b9cde3"/></linearGradient>
+    <filter id="tiF" x="-.3" y="-.3" width="1.6" height="1.6"><feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#0b2f6b" flood-opacity=".55"/></filter></defs>
+    <rect width="57" height="57" fill="url(#tiS)"/>
+    <circle cx="22" cy="21" r="19" fill="url(#tiG)"/>
+    <circle cx="22" cy="21" r="10" fill="url(#tiD)" stroke="#e08a00" stroke-width=".6"/>
+    <g filter="url(#tiF)"><path d="M14 45 h30 a7.5 7.5 0 0 0 1-14.9 a10 10 0 0 0-19-2.6 a7 7 0 0 0-10.6 6 a6 6 0 0 0-1.4 11.5z" fill="url(#tiC)"/></g>
+    <path d="M18 33.5 a7 7 0 0 1 8.6-5.3 M29 26.2 a10 10 0 0 1 9 .5" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".9"/>` },
   reloj: { name: 'Reloj', bg: G(0, '#2b2b2b', '#000'), svg: () => clockFace(57, new Date()).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/(\d+(\.\d+)?)/g, '$1') , raw: true },
-  calculadora: { name: 'Calculadora', bg: G(0, '#ffb347', '#e86c00'), svg: () => `<text x="17" y="26" font-size="20" font-weight="bold" font-family="Helvetica,Arial" fill="#fff" text-anchor="middle">+</text><text x="40" y="25" font-size="20" font-weight="bold" font-family="Helvetica,Arial" fill="#fff" text-anchor="middle">−</text><text x="17" y="48" font-size="20" font-weight="bold" font-family="Helvetica,Arial" fill="#fff" text-anchor="middle">×</text><text x="40" y="48" font-size="20" font-weight="bold" font-family="Helvetica,Arial" fill="#fff" text-anchor="middle">=</text><rect x="28" y="6" width="1.2" height="45" fill="rgba(0,0,0,.2)"/><rect x="6" y="29" width="45" height="1.2" fill="rgba(0,0,0,.2)"/>` },
-  notas: { name: 'Notas', bg: G(0, '#fff6b0', '#f2e06a'), svg: () => `<rect width="57" height="12" fill="#a77b3c"/><rect y="11" width="57" height="2" fill="#7a541f"/>${[22,30,38,46].map(y=>`<rect x="0" y="${y}" width="57" height="1" fill="#c9b46a"/>`).join('')}<rect x="10" y="13" width="1" height="44" fill="#e8a19a"/>` },
-  ajustes: { name: 'Ajustes', bg: G(0, '#c9c9c9', '#6f6f6f'), svg: () => gear(23, 24, 11, 10, '#4a4a4a') + gear(39, 39, 7, 8, '#5a5a5a') },
+  calculadora: { name: 'Calculadora', bg: 'background:#222', svg: () => {
+    const key = (x, y, a, b, sym, dy = 0) => `<rect x="${x}" y="${y + 1.2}" width="20" height="20" rx="4.5" fill="#000" opacity=".55"/><rect x="${x}" y="${y}" width="20" height="20" rx="4.5" fill="url(#${a})" stroke="${b}" stroke-width=".7"/><rect x="${x + 1.5}" y="${y + 1}" width="17" height="8" rx="3.5" fill="#fff" opacity=".18"/><text x="${x + 10}" y="${y + 15.5 + dy}" font-size="17" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#000" opacity=".45" transform="translate(0 -.8)">${sym}</text><text x="${x + 10}" y="${y + 15.5 + dy}" font-size="17" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#fff">${sym}</text>`;
+    return `<defs><linearGradient id="caB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5e64"/><stop offset="1" stop-color="#18191b"/></linearGradient>
+    <linearGradient id="caK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9fa6"/><stop offset=".5" stop-color="#666b72"/><stop offset="1" stop-color="#4a4e54"/></linearGradient>
+    <linearGradient id="caO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc56a"/><stop offset=".5" stop-color="#f58a12"/><stop offset="1" stop-color="#d66400"/></linearGradient></defs>
+    <rect width="57" height="57" fill="url(#caB)"/>
+    ${key(6, 6, 'caK', '#2c2e31', '+')}${key(31, 6, 'caK', '#2c2e31', '−')}${key(6, 30, 'caK', '#2c2e31', '×')}${key(31, 30, 'caO', '#8a4300', '=')}`; } },
+  notas: { name: 'Notas', bg: 'background:#f6e78a', svg: () => `<defs>
+    <linearGradient id="ntP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbd2"/><stop offset=".6" stop-color="#fbee98"/><stop offset="1" stop-color="#efd96a"/></linearGradient>
+    <linearGradient id="ntL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98647"/><stop offset=".5" stop-color="#8d5b24"/><stop offset="1" stop-color="#6a4116"/></linearGradient>
+    <linearGradient id="ntSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a10" stop-opacity=".45"/><stop offset="1" stop-color="#5a3a10" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ntC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#d8c25a"/></linearGradient></defs>
+    <rect width="57" height="57" fill="url(#ntP)"/>
+    ${[22, 28.5, 35, 41.5, 48].map(y => `<rect x="0" y="${y}" width="57" height=".8" fill="#c9b25c" opacity=".8"/>`).join('')}
+    <rect x="10.5" y="14" width=".8" height="43" fill="#e0857a"/>
+    <path d="M15 20.5 q2.5-3 5 0 t5 0 t5 0 M15 27 q2-2.5 4 0 t4 0" stroke="#6a5a3a" stroke-width="1" fill="none" stroke-linecap="round" opacity=".55"/>
+    <rect y="14" width="57" height="4" fill="url(#ntSh)"/>
+    <rect width="57" height="14" fill="url(#ntL)"/>
+    <rect y="1" width="57" height="5" fill="#fff" opacity=".12"/>
+    <line x1="1" y1="10.5" x2="56" y2="10.5" stroke="#e8cf9c" stroke-width=".8" stroke-dasharray="2.2 1.6"/>
+    <path d="M57 44 L57 57 L44 57 Q50 54.5 57 44z" fill="#5a3a10" opacity=".25"/>
+    <path d="M57 46 Q50.5 49 46 57 L57 57z" fill="url(#ntC)"/>` },
+  ajustes: { name: 'Ajustes', bg: 'background:#8a8f95', svg: () => `<defs>
+    <linearGradient id="ajB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e5e8"/><stop offset=".5" stop-color="#a8adb3"/><stop offset="1" stop-color="#70757b"/></linearGradient>
+    <pattern id="ajR" width="57" height="1.6" patternUnits="userSpaceOnUse"><rect width="57" height=".7" fill="#fff" opacity=".09"/></pattern>
+    <radialGradient id="ajG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".5" stop-color="#a3a8ae"/><stop offset="1" stop-color="#4c5157"/></radialGradient>
+    <radialGradient id="ajH" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#3d4146"/><stop offset="1" stop-color="#7c8187"/></radialGradient>
+    <filter id="ajF" x="-.2" y="-.2" width="1.4" height="1.4"><feDropShadow dx="0" dy="1.3" stdDeviation="1.1" flood-color="#1e2124" flood-opacity=".6"/></filter></defs>
+    <rect width="57" height="57" fill="url(#ajB)"/><rect width="57" height="57" fill="url(#ajR)"/>
+    <g filter="url(#ajF)">
+      <path d="${gearPath(39, 39, 13, 10, 9)}" fill="url(#ajG)" stroke="#3a3e43" stroke-width=".7"/>
+      <circle cx="39" cy="39" r="5.5" fill="url(#ajH)" stroke="#2e3135" stroke-width=".6"/><circle cx="39" cy="39" r="2.2" fill="#d9dcdf"/>
+      <path d="${gearPath(22, 22, 17.5, 13.8, 12)}" fill="url(#ajG)" stroke="#3a3e43" stroke-width=".7"/>
+      <circle cx="22" cy="22" r="9.5" fill="none" stroke="#5d6268" stroke-width="1" opacity=".7"/>
+      <circle cx="22" cy="22" r="7" fill="url(#ajH)" stroke="#2e3135" stroke-width=".6"/>
+      <circle cx="22" cy="22" r="3" fill="#e1e4e7" stroke="#55595e" stroke-width=".5"/>
+    </g>` },
   telefono: { name: 'Teléfono', bg: G(0, '#86ea7c', '#17a012'), svg: () => `<path d="M19 11c-2 0-6 3.5-6 8 0 12 12.5 26 25 26 4 0 7.5-3.6 7.5-5.5 0-1.5-5-6-7-6-1.5 0-3.3 2.5-4.6 2.3-3.5-.8-11-8.5-11.7-12-.2-1.3 2.4-3 2.4-4.6 0-2-4.6-8.2-5.6-8.2z" fill="#fff"/>` },
   mail: { name: 'Mail', bg: G(0, '#b9e0ff', '#2a74da'), svg: () => `<rect x="8" y="16" width="41" height="27" rx="2" fill="#fff"/><path d="M8.5 17 L28.5 32 L48.5 17" fill="none" stroke="#9aa7b8" stroke-width="1.8"/><path d="M8.5 42 L23 28 M48.5 42 L34 28" stroke="#c7d0dc" stroke-width="1.4"/>` },
   safari: { name: 'Safari', bg: G(0, '#ffffff', '#c9d6e6'), svg: () => { let t = ''; for (let i = 0; i < 24; i++) t += `<rect x="28" y="8" width="1" height="${i % 6 ? 3 : 5}" fill="#fff" transform="rotate(${i * 15} 28.5 28.5)"/>`; return `<circle cx="28.5" cy="28.5" r="22" fill="#2b7ee6"/><circle cx="28.5" cy="28.5" r="22" fill="none" stroke="#1a5fb8" stroke-width="1.5"/>${t}<path d="M28.5 28.5 L41 16 L31 31z" fill="#e33"/><path d="M28.5 28.5 L16 41 L26 26z" fill="#fff"/>`; } },
