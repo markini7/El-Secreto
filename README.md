@@ -11,12 +11,11 @@ Versión base de la interfaz, todavía sin misterio:
   (Apolo 11, NASA, AS11-40-5875: Aldrin saludando a la bandera, dominio público) y el código es el año de esa foto.
 - Bloqueo por intentos fallidos como en un iPhone real: 6 fallos = 1 minuto, 7 = 5 min, 8 = 15 min, 9 o más = 60 min.
 - El código no aparece tal cual en el archivo: solo se guarda su huella (hash).
-- Pantalla de inicio con 12 apps y 4 en el dock.
-- Apps que funcionan: Calculadora, Notas (se guardan), Fotos (carrete y visor), Mensajes,
-  Calendario, Reloj (reloj mundial y cronómetro), Teléfono (teclado), Mail, Ajustes
-  (modo avión, brillo, fondo de pantalla), iPod, Bolsa, Tiempo.
-- Safari, Mapas y Vídeos muestran "sin conexión a Internet".
-- Solo se ve la pantalla, sin el marco del teléfono, y ocupa toda la ventana.
+- El móvil está vacío salvo lo que forma parte de la prueba, y empieza con el modo avión activado.
+- Primer paso: en Fotos hay un teclado con los números desordenados (cada número indica en qué orden
+  se pulsa esa tecla). Al llamar al número que sale, descuelgan, cuelgan y llega un SMS.
+- Las apps funcionan como en un móvil de la época: Teléfono (con llamadas recientes), Mensajes
+  (recibir y enviar), Notas, Calculadora, Calendario, Reloj, Ajustes (modo avión, brillo, fondo)...
 - Sin botones físicos:
   - Con una app abierta, el botón "‹ Inicio" de arriba a la izquierda (en la barra de la hora) vuelve a la pantalla de inicio. En ordenador también vale la tecla Esc.
   - Mantener pulsada la barra de arriba (la de la hora) 1 segundo = bloquear el móvil.
