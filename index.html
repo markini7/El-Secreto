@@ -424,6 +424,19 @@ function fit() {
   device.style.setProperty('--s', S);
 }
 addEventListener('resize', fit); fit();
+// Al abrir desde la pantalla de inicio, el iPhone puede tardar un momento en dar el
+// tamaño real de la pantalla. Volvemos a medir siempre que algo cambie.
+try { new ResizeObserver(() => fit()).observe($('#stage')); } catch (e) {}
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+addEventListener('pageshow', fit);
+addEventListener('load', fit);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(); });
+[50, 200, 500, 1000, 2000].forEach(t => setTimeout(fit, t));
+// Bloquear el zoom de Safari (pellizcar y doble toque)
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouchEnd < 300 && !e.target.closest('input,textarea')) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
 
 /* ---------- Sonidos sencillos ---------- */
 let actx;
