@@ -26,3 +26,11 @@ Versión base de la interfaz, todavía sin misterio:
 Todo el juego está en un único archivo: `docs/index.html`.
 Se abre directamente en el navegador. Para cambiar el código: abre la consola del navegador con el juego cargado, ejecuta `hashCode('1234')`
 y pega el resultado en `CONFIG.passHash`, al principio del script.
+
+## Jugar en el móvil
+
+La web se publica con GitHub Pages desde la carpeta `docs/` de `main`:
+https://markini7.github.io/El-Secreto/
+
+Para tenerlo como app: ábrelo en Safari, pulsa Compartir → "Añadir a pantalla de inicio".
+En Android (Chrome): menú ⋮ → "Añadir a pantalla de inicio".
