@@ -17,8 +17,8 @@ Versión base de la interfaz, todavía sin misterio:
   (modo avión, brillo, fondo de pantalla), iPod, Bolsa, Tiempo.
 - Safari, Mapas y Vídeos muestran "sin conexión a Internet".
 - Solo se ve la pantalla, sin el marco del teléfono, y ocupa toda la ventana.
-- Gestos en lugar de botones físicos:
-  - Deslizar hacia arriba desde el borde de abajo = botón de inicio (cierra la app). En ordenador también vale la tecla Esc.
+- Sin botones físicos:
+  - Con una app abierta, el botón "‹ Inicio" de arriba a la izquierda (en la barra de la hora) vuelve a la pantalla de inicio. En ordenador también vale la tecla Esc.
   - Mantener pulsada la barra de arriba (la de la hora) 1 segundo = bloquear el móvil.
 
 ## Dónde está

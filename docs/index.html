@@ -54,6 +54,12 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 #screen[data-bar=gray] #status svg{fill:#222}
 #status svg{fill:#fff;display:block}
 #sLeft{display:flex;align-items:center;gap:4px}
+#status #sBack{display:none;position:relative;z-index:2;height:20px;margin:0 0 0 -5px;padding:0 8px 0 16px;align-items:center;font-size:12px;font-weight:bold;color:inherit;cursor:pointer}
+#status #sBack::before{content:"";position:absolute;left:7px;top:6.5px;width:6px;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+#status #sBack::after{content:"";position:absolute;left:0;right:0;top:0;bottom:-6px}
+#status #sBack:active{opacity:.5}
+#screen.inapp #status #sBack{display:flex}
+#screen.inapp #status #sCarrier{display:none}
 #sCenter{position:absolute;left:0;right:0;top:0;height:20px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #sRight{display:flex;align-items:center;gap:3px}
 #status #sPlane{display:none}
@@ -341,6 +347,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
     <div id="screen" class="locked" data-bar="trans">
       <div id="status">
         <div id="sLeft">
+          <button id="sBack" aria-label="Volver al inicio">Inicio</button>
           <svg id="sBars" width="20" height="11" viewBox="0 0 20 11"><rect x="0" y="8" width="3" height="3"/><rect x="4" y="6" width="3" height="5"/><rect x="8" y="4" width="3" height="7"/><rect x="12" y="2" width="3" height="9"/><rect x="16" y="0" width="3" height="11"/></svg>
           <span id="sCarrier">ES Móvil</span>
           <svg id="sPlane" width="16" height="12" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
@@ -837,19 +844,12 @@ $('#homeBtn').addEventListener('click', () => {
   if ($('#alertLayer').classList.contains('show')) hideAlert();
   if (state.app) closeApp();
 });
-/* Gestos (no hay botones físicos):
-   - deslizar hacia arriba desde el borde inferior = botón de inicio
+/* Sin botones físicos:
+   - el botón "‹ Inicio" de la barra de estado (con una app abierta) = botón de inicio
    - mantener pulsada la barra de estado 1 segundo = bloquear / apagar pantalla */
 function pressHome() { $('#homeBtn').click(); }
-let edge = null;
-screenEl.addEventListener('pointerdown', e => {
-  const r = screenEl.getBoundingClientRect();
-  if ((r.bottom - e.clientY) / S < 28) edge = { y: e.clientY };
-}, true);
-addEventListener('pointermove', e => {
-  if (edge && (edge.y - e.clientY) / S > 45) { edge = null; pressHome(); }
-}, true);
-addEventListener('pointerup', () => edge = null, true);
+$('#sBack').addEventListener('pointerdown', e => e.stopPropagation());
+$('#sBack').addEventListener('click', e => { e.stopPropagation(); pressHome(); });
 let holdT = null;
 $('#status').addEventListener('pointerdown', () => { holdT = setTimeout(() => $('#sleepBtn').click(), 900); });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('#status').addEventListener(ev, () => clearTimeout(holdT)));
@@ -886,6 +886,7 @@ function openApp(id, iconEl) {
   el.style.transformOrigin = `${(r.left + r.width / 2 - sr.left) / S}px ${(r.top + 28 * S - sr.top) / S - 20}px`;
   $('#apps').appendChild(el);
   state.app = { id, el, cleanup: null };
+  screenEl.classList.add('inapp');
   setBar(def ? def.bar || 'gray' : 'gray');
   if (def) state.app.cleanup = def.build(el) || null;
   else el.innerHTML = '<div class="empty">Próximamente</div>';
@@ -896,6 +897,7 @@ function openApp(id, iconEl) {
 function closeApp(instant) {
   const a = state.app; if (!a) return;
   state.app = null;
+  screenEl.classList.remove('inapp');
   if (typeof a.cleanup === 'function') a.cleanup();
   $('#home').classList.remove('behind');
   setBar(state.locked ? 'trans' : 'black');
