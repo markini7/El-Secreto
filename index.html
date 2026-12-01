@@ -1500,6 +1500,7 @@ APPS.videos = {
 
 /* ---------- Teléfono ---------- */
 let RECENTS = store.get('recientes', []);
+let DIAL = store.get('dial', '');
 function ringTone(stopRef) {
   // Tono de llamada europeo: 425 Hz, 1,5 s sonando y 3 s en silencio
   try {
@@ -1546,11 +1547,12 @@ APPS.telefono = {
       { label: 'Contactos', icon: 'person', build(c) { const nav = Nav(c); nav.push({ title: 'Todos los contactos', short: 'Contactos', el: h('<div class="empty">Sin contactos</div>'), right: { label: '+', fn: () => {} } }); } },
       { label: 'Teclado', icon: 'keypad', build(c) {
         const box = h(`<div class="dial"><div class="num"></div><div class="pad">${[['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']].map(([k, l]) => `<button class="dk" data-k="${k}"><b>${k}</b><small>${l || '&nbsp;'}</small></button>`).join('')}<button class="dk gray" data-k="add"></button><button class="dk call" data-k="call">Llamar</button><button class="dk gray" data-k="del">${DEL_ICON}</button></div></div>`);
-        let n = ''; const numEl = $('.num', box);
+        // El número marcado se mantiene aunque salgas de la app, hasta que lo borres
+        let n = DIAL; const numEl = $('.num', box); numEl.textContent = n;
         box.addEventListener('click', e => {
           const k = e.target.closest('.dk')?.dataset.k; if (!k) return;
           if (k === 'del') n = n.slice(0, -1); else if (k === 'call') { if (n) call(n); } else if (k === 'add') { if (n) showAlert('Nuevo contacto', 'Todavía no puedes guardar contactos.'); } else { n += k; click(700 + '123456789*0#'.indexOf(k) * 60, .08, .04); }
-          numEl.textContent = n;
+          numEl.textContent = n; DIAL = n; store.set('dial', n);
         });
         $('[data-k=add]', box).innerHTML = ADD_ICON;
         c.append(box);
