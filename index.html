@@ -453,21 +453,66 @@ const PICS = {
 };
 // La única foto del móvil: un teclado con los números desordenados.
 // Cada número indica en qué orden se pulsa esa tecla.
+const TABICONS = {
+  star: '<path d="M16 2l4.2 9 9.8 1.1-7.3 6.6 2.1 9.6L16 23.4l-8.8 4.9 2.1-9.6L2 12.1 11.8 11z"/>',
+  clock: '<circle cx="16" cy="14" r="12"/><path d="M15 6h2v8h6v2h-8z" fill="#000" opacity=".55"/>',
+  person: '<circle cx="16" cy="9" r="7"/><path d="M3 28c0-8 6-12 13-12s13 4 13 12z"/>',
+  keypad: [0,1,2,3].map(r=>[0,1,2].map(c=>`<circle cx="${8+c*8}" cy="${4+r*7}" r="3"/>`).join('')).join(''),
+  voicemail: '<circle cx="9" cy="16" r="6" fill="none" stroke-width="3.5" stroke="#8d8d8d"/><circle cx="23" cy="16" r="6" fill="none" stroke-width="3.5" stroke="#8d8d8d"/><rect x="9" y="19" width="14" height="3.5"/>',
+  globe: '<circle cx="16" cy="14" r="12"/>',
+  alarm: '<circle cx="16" cy="15" r="11"/><circle cx="6" cy="5" r="4"/><circle cx="26" cy="5" r="4"/>',
+  stopwatch: '<circle cx="16" cy="16" r="11"/><rect x="13" y="0" width="6" height="4"/>',
+  timer: '<path d="M7 2h18v4l-7 8 7 8v4H7v-4l7-8-7-8z"/>',
+  list: '<rect x="3" y="4" width="26" height="4"/><rect x="3" y="12" width="26" height="4"/><rect x="3" y="20" width="26" height="4"/>',
+  mic: '<rect x="11" y="2" width="10" height="16" rx="5"/><path d="M6 14a10 10 0 0 0 20 0h-3a7 7 0 0 1-14 0zM14 24h4v5h-4z"/>',
+  note: '<path d="M10 4l16-3v19a4 4 0 1 1-3-4V7l-10 2v15a4 4 0 1 1-3-4z"/>',
+  tv: '<rect x="2" y="4" width="28" height="19" rx="3"/><rect x="10" y="25" width="12" height="3"/>',
+  more: '<circle cx="6" cy="15" r="3.2"/><circle cx="16" cy="15" r="3.2"/><circle cx="26" cy="15" r="3.2"/>',
+};
+const DEL_ICON = '<svg width="34" height="22" viewBox="0 0 34 22"><path d="M10 1h22v20H10L1 11z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M16 6l10 10M26 6L16 16" stroke="#fff" stroke-width="2.4"/></svg>';
+const ADD_ICON = '<svg width="30" height="22" viewBox="0 0 30 22" fill="#fff"><circle cx="11" cy="6" r="5"/><path d="M1 21c0-6 4.5-8.5 10-8.5S21 15 21 21z"/><path d="M23 6h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>';
+// La única foto del móvil: una captura de la app Teléfono con los números del teclado
+// desordenados. Cada número indica en qué orden se pulsa esa tecla.
 function keypadPhoto() {
-  const labels = [2, 7, 8, 4, 6, 1, 5, 3, 9];
-  const letters = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
-  const keys = [];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
-    const i = r * 3 + c, x = 30 + c * 82, y = 70 + r * 74;
-    const big = r < 3 ? labels[i] : ['*', '0', '#'][c], small = r < 3 ? letters[i] : (c === 1 ? '+' : '');
-    keys.push(`<g transform="translate(${x} ${y})"><rect x="2" y="4" width="76" height="66" rx="9" fill="#000" opacity=".35"/><rect width="76" height="66" rx="9" fill="url(#kk)" stroke="#8a8f96" stroke-width="1"/><rect x="3" y="2" width="70" height="28" rx="7" fill="#fff" opacity=".45"/><text x="38" y="${big === '*' ? 48 : 37}" font-size="${big === '*' ? 40 : 30}" font-family="Helvetica,Arial" font-weight="bold" fill="#1d1f22" text-anchor="middle">${big}</text>${small ? `<text x="38" y="54" font-size="10" font-family="Helvetica,Arial" font-weight="bold" letter-spacing="1.5" fill="#6b7078" text-anchor="middle">${small}</text>` : ''}</g>`);
+  const labels = [2, 7, 8, 4, 6, 1, 5, 3, 9, '*', 0, '#'];
+  const letters = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ', '', '+', ''];
+  const W = 320, top = 106, tabH = 49, padH = 480 - top - tabH, rowH = (padH - 4) / 5, colW = (W - 2) / 3;
+  let keys = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
+    const x = c * (colW + 1), y = top + r * (rowH + 1), cx = x + colW / 2, cy = y + rowH / 2;
+    if (r < 4) {
+      const i = r * 3 + c, big = labels[i], small = letters[i];
+      keys += `<rect x="${x}" y="${y}" width="${colW}" height="${rowH}" fill="url(#pk)"/>`;
+      keys += `<text x="${cx}" y="${cy + (big === '*' ? 13 : 4)}" font-size="${big === '*' ? 34 : 28}" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" fill="#000" text-anchor="middle">${big}</text>`;
+      if (small) keys += `<text x="${cx}" y="${cy + 17}" font-size="10" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" letter-spacing="1" fill="#777" text-anchor="middle">${small}</text>`;
+    } else if (c === 1) {
+      keys += `<rect x="${x}" y="${y}" width="${colW}" height="${rowH}" fill="url(#pc)"/><text x="${cx}" y="${cy + 6}" font-size="18" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" fill="#fff" text-anchor="middle">Llamar</text>`;
+    } else {
+      keys += `<rect x="${x}" y="${y}" width="${colW}" height="${rowH}" fill="url(#pg)"/><g transform="translate(${cx - (c === 0 ? 15 : 17)} ${cy - 11})">${(c === 0 ? ADD_ICON : DEL_ICON).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>`;
+    }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs>
-  <linearGradient id="kb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2e33"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
-  <linearGradient id="kk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfdfd"/><stop offset="1" stop-color="#d3d7dc"/></linearGradient></defs>
-  <rect width="300" height="400" fill="url(#kb)"/>
-  <rect x="22" y="20" width="256" height="38" rx="6" fill="#050506" stroke="#3a3d42"/>
-  ${keys.join('')}</svg>`;
+  const tabs = [['Favoritos', 'star'], ['Recientes', 'clock'], ['Contactos', 'person'], ['Teclado', 'keypad'], ['Buzón', 'voicemail']];
+  const tw = (W - 4) / 5, ty = 480 - tabH;
+  const tabSVG = tabs.map(([l, ic], k) => {
+    const x = 2 + k * tw, on = k === 3;
+    return `${on ? `<rect x="${x}" y="${ty + 2}" width="${tw}" height="${tabH - 4}" rx="3" fill="#fff" opacity=".14"/>` : ''}<g transform="translate(${x + tw / 2 - 16} ${ty + 5})" fill="${on ? 'url(#pb)' : '#8d8d8d'}">${TABICONS[ic].replace(/stroke="#8d8d8d"/g, `stroke="${on ? '#4fb0ff' : '#8d8d8d'}"`)}</g><text x="${x + tw / 2}" y="${ty + 44}" font-size="10" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" fill="${on ? '#fff' : '#9a9a9a'}" text-anchor="middle">${l}</text>`;
+  }).join('');
+  const bars = [0, 1, 2, 3, 4].map(k => `<rect x="${5 + k * 4}" y="${13 - 2 * k}" width="3" height="${3 + 2 * k}" fill="#fff"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 480"><defs>
+  <linearGradient id="pn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b3b"/><stop offset="1" stop-color="#101010"/></linearGradient>
+  <linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe2e6"/></linearGradient>
+  <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d828a"/><stop offset="1" stop-color="#585d66"/></linearGradient>
+  <linearGradient id="pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe07a"/><stop offset=".5" stop-color="#2ca52a"/><stop offset=".51" stop-color="#1f961d"/><stop offset="1" stop-color="#27a025"/></linearGradient>
+  <linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#444"/><stop offset=".5" stop-color="#1c1c1c"/><stop offset=".51" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient>
+  <linearGradient id="pb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset=".5" stop-color="#4fb0ff"/><stop offset=".51" stop-color="#1a86f0"/><stop offset="1" stop-color="#2a9bff"/></linearGradient></defs>
+  <rect width="320" height="480" fill="#888"/>
+  <rect width="320" height="20" fill="#000"/>${bars}
+  <text x="30" y="14.5" font-size="12" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" fill="#fff">ES Móvil</text>
+  <text x="160" y="14.5" font-size="12" font-family="Helvetica Neue,Helvetica,Arial" font-weight="bold" fill="#fff" text-anchor="middle">3:14</text>
+  <rect x="290.5" y="4.5" width="21" height="10" rx="1.5" fill="none" stroke="#fff"/><rect x="292" y="6" width="16" height="7" fill="#fff"/><rect x="312" y="7.5" width="2" height="4" fill="#fff"/>
+  <rect y="20" width="320" height="86" fill="url(#pn)"/><rect y="105" width="320" height="1" fill="#000"/>
+  ${keys}
+  <rect y="${ty}" width="320" height="${tabH}" fill="url(#pt)"/>${tabSVG}</svg>`;
 }
 const PHOTOS = [
   { name: 'IMG_0001', svg: keypadPhoto() },
@@ -971,22 +1016,6 @@ function Nav(host, opts = {}) {
 }
 
 /* ---------- Pestañas ---------- */
-const TABICONS = {
-  star: '<path d="M16 2l4.2 9 9.8 1.1-7.3 6.6 2.1 9.6L16 23.4l-8.8 4.9 2.1-9.6L2 12.1 11.8 11z"/>',
-  clock: '<circle cx="16" cy="14" r="12"/><path d="M15 6h2v8h6v2h-8z" fill="#000" opacity=".55"/>',
-  person: '<circle cx="16" cy="9" r="7"/><path d="M3 28c0-8 6-12 13-12s13 4 13 12z"/>',
-  keypad: [0,1,2,3].map(r=>[0,1,2].map(c=>`<circle cx="${8+c*8}" cy="${4+r*7}" r="3"/>`).join('')).join(''),
-  voicemail: '<circle cx="9" cy="16" r="6" fill="none" stroke-width="3.5" stroke="#8d8d8d"/><circle cx="23" cy="16" r="6" fill="none" stroke-width="3.5" stroke="#8d8d8d"/><rect x="9" y="19" width="14" height="3.5"/>',
-  globe: '<circle cx="16" cy="14" r="12"/>',
-  alarm: '<circle cx="16" cy="15" r="11"/><circle cx="6" cy="5" r="4"/><circle cx="26" cy="5" r="4"/>',
-  stopwatch: '<circle cx="16" cy="16" r="11"/><rect x="13" y="0" width="6" height="4"/>',
-  timer: '<path d="M7 2h18v4l-7 8 7 8v4H7v-4l7-8-7-8z"/>',
-  list: '<rect x="3" y="4" width="26" height="4"/><rect x="3" y="12" width="26" height="4"/><rect x="3" y="20" width="26" height="4"/>',
-  mic: '<rect x="11" y="2" width="10" height="16" rx="5"/><path d="M6 14a10 10 0 0 0 20 0h-3a7 7 0 0 1-14 0zM14 24h4v5h-4z"/>',
-  note: '<path d="M10 4l16-3v19a4 4 0 1 1-3-4V7l-10 2v15a4 4 0 1 1-3-4z"/>',
-  tv: '<rect x="2" y="4" width="28" height="19" rx="3"/><rect x="10" y="25" width="12" height="3"/>',
-  more: '<circle cx="6" cy="15" r="3.2"/><circle cx="16" cy="15" r="3.2"/><circle cx="26" cy="15" r="3.2"/>',
-};
 function Tabs(host, tabs, startIdx = 0) {
   const bar = h(`<div class="tabbar">${tabs.map((t, i) => `<div class="tab" data-i="${i}"><svg viewBox="0 0 32 30">${TABICONS[t.icon]}</svg>${t.label}</div>`).join('')}</div>`);
   host.append(bar);
@@ -1509,14 +1538,14 @@ APPS.telefono = {
       } },
       { label: 'Contactos', icon: 'person', build(c) { const nav = Nav(c); nav.push({ title: 'Todos los contactos', short: 'Contactos', el: h('<div class="empty">Sin contactos</div>'), right: { label: '+', fn: () => {} } }); } },
       { label: 'Teclado', icon: 'keypad', build(c) {
-        const box = h(`<div class="dial"><div class="num"></div><div class="pad">${[['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']].map(([k, l]) => `<button class="dk" data-k="${k}"><b>${k}</b><small>${l || '&nbsp;'}</small></button>`).join('')}<button class="dk gray" data-k="add"></button><button class="dk call" data-k="call">Llamar</button><button class="dk gray" data-k="del">⌫</button></div></div>`);
+        const box = h(`<div class="dial"><div class="num"></div><div class="pad">${[['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']].map(([k, l]) => `<button class="dk" data-k="${k}"><b>${k}</b><small>${l || '&nbsp;'}</small></button>`).join('')}<button class="dk gray" data-k="add"></button><button class="dk call" data-k="call">Llamar</button><button class="dk gray" data-k="del">${DEL_ICON}</button></div></div>`);
         let n = ''; const numEl = $('.num', box);
         box.addEventListener('click', e => {
           const k = e.target.closest('.dk')?.dataset.k; if (!k) return;
           if (k === 'del') n = n.slice(0, -1); else if (k === 'call') { if (n) call(n); } else if (k === 'add') { if (n) showAlert('Nuevo contacto', 'Todavía no puedes guardar contactos.'); } else { n += k; click(700 + '123456789*0#'.indexOf(k) * 60, .08, .04); }
           numEl.textContent = n;
         });
-        $('[data-k=add]', box).innerHTML = '<svg width="30" height="22" viewBox="0 0 30 22" fill="#fff"><circle cx="11" cy="6" r="5"/><path d="M1 21c0-6 4.5-8.5 10-8.5S21 15 21 21z"/><path d="M23 6h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>';
+        $('[data-k=add]', box).innerHTML = ADD_ICON;
         c.append(box);
       } },
       { label: 'Buzón', icon: 'voicemail', build(c) { const nav = Nav(c); nav.push({ title: 'Buzón de voz', el: h('<div class="empty">No hay mensajes</div>') }); } },
