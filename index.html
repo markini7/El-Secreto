@@ -330,6 +330,25 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safari .fld.url{flex:2}.safari .fld.q{flex:1;border-radius:15px;color:#aaa}
 .safari .pg{flex:1;padding:70px 26px;text-align:center;color:#555}
 .safari .pg h3{font-size:20px;margin-bottom:10px;color:#333}
+.safari .pg.web{padding:0;text-align:left;color:#222;background:#f2f4f7;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.safari .web .wh{height:46px;display:flex;align-items:center;padding:0 14px;background:linear-gradient(#5d7fb8,#2f5596);color:#fff;font-size:20px;letter-spacing:.3px;text-shadow:0 -1px 0 rgba(0,0,0,.35)}
+.safari .web .wb{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.safari .web h4{font-size:19px;color:#2b3a55;margin-bottom:4px}
+.safari .web label{font-size:13px;color:#666;font-weight:bold}
+.safari .web .wi{height:34px;border:1px solid #aab3c0;border-radius:4px;padding:0 8px;font:inherit;font-size:16px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.15);-webkit-user-select:text;user-select:text}
+.safari .web .wi[readonly]{background:#e9ecf0;color:#555}
+.safari .web .wbtn{height:38px;margin-top:4px;border-radius:6px;color:#fff;font-weight:bold;font-size:16px;background:linear-gradient(#7fa6ea,#3f72d6 50%,#2d62ca 51%,#3066cf);box-shadow:inset 0 0 0 1px #24539e}
+.safari .web .wlink{color:#2a5bd7;text-decoration:underline;font-size:14px;cursor:pointer;margin-top:6px;align-self:center}
+.safari .web .werr{min-height:18px;color:#c0392b;font-size:13px;font-weight:bold}
+.safari .web .wstep{font-size:12px;color:#888;font-weight:bold;text-transform:uppercase;letter-spacing:.5px}
+.safari .web .wq{font-size:17px;font-weight:bold;color:#222}
+.safari .web .wok{background:#e3f4dc;border:1px solid #9fd08a;color:#2f6b1d;border-radius:5px;padding:8px;font-weight:bold;font-size:14px}
+.safari .web .wuser{font-size:13px;color:#666;align-self:flex-end}
+.safari .web .wapp{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #d3d8df;border-radius:8px;padding:10px}
+.safari .web .wapp-t{flex:1;display:flex;flex-direction:column}.safari .web .wapp-t b{font-size:17px}.safari .web .wapp-t span{font-size:13px;color:#777}
+.safari .web .wget{min-width:78px;height:28px;border-radius:5px;font-size:13px;font-weight:bold;color:#fff;background:linear-gradient(#a7acb4,#7e848d)}
+.safari .web .wget.go{background:linear-gradient(#7fdc6a,#3ea52a 50%,#2f9a1d 51%)}
+.safari .web .wget:disabled{opacity:.7}
 
 .mapv{position:absolute;inset:0}
 .mapv .search{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;padding:0 8px;background:linear-gradient(#b4c0d1,#8c9db6 50%,#7e90ab 51%,#6d84a2);border-bottom:1px solid #2d3642;z-index:2}
@@ -414,6 +433,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Respuestas de seguridad de la tienda (solo sus huellas, en orden)
+  secHash: ["1ujey6ho6g9","6jaxxu0dm9","9l419g1dm5","2eyhs9oxhp6"],
   // Código para quitar el modo avión (solo su huella)
   airHash: 'mgaa1bnfq4',
   // Número de la Calculadora (cifrado) y huella de la red Wi-Fi con su contraseña
@@ -781,6 +802,18 @@ const ICONS = {
     <g filter="url(#sfF)"><circle cx="28.5" cy="28.5" r="23" fill="url(#sfR)"/></g><circle cx="28.5" cy="28.5" r="20.5" fill="url(#sfD)" stroke="#0d3478" stroke-width=".6"/>${t}
     <g transform="rotate(45 28.5 28.5)" filter="url(#sfF)"><path d="M28.5 11 L32 28.5 L25 28.5z" fill="url(#sfN)"/><path d="M28.5 46 L32 28.5 L25 28.5z" fill="url(#sfW)"/></g>
     <circle cx="28.5" cy="28.5" r="1.7" fill="#e8e8e8" stroke="#666" stroke-width=".4"/>`; } },
+  oye: { name: 'Oye', bg: 'background:#16181c', svg: () => `<defs>
+    <linearGradient id="oyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5060"/><stop offset="1" stop-color="#0e1014"/></linearGradient>
+    <linearGradient id="oyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#b9bcc2"/><stop offset="1" stop-color="#8d9097"/></linearGradient>
+    <linearGradient id="oyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#e48a1c"/></linearGradient>${ds('oyF', '#000', .6)}</defs>
+    <rect width="57" height="57" fill="url(#oyB)"/>
+    <path d="M14 20 L40 8" stroke="#c9ccd1" stroke-width="1.6" stroke-linecap="round"/><circle cx="40" cy="8" r="1.8" fill="#e8e8e8"/>
+    <g filter="url(#oyF)"><rect x="6" y="19" width="45" height="28" rx="5" fill="url(#oyR)" stroke="#5d6066" stroke-width=".7"/></g>
+    ${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<circle cx="${13 + c * 4.5}" cy="${26 + r * 4.5}" r="1.4" fill="#4a4d53"/>`).join('')).join('')}
+    <rect x="31" y="24" width="15" height="9" rx="1.5" fill="url(#oyD)" stroke="#8a5210" stroke-width=".6"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${32.5 + i * 2.3}" y="25.5" width=".6" height="${i % 2 ? 2 : 3}" fill="#7a4a0e"/>`).join('')}
+    <rect x="40" y="24.5" width="1" height="8" fill="#c0262b"/>
+    <circle cx="38.5" cy="40" r="3.6" fill="#55595f" stroke="#2c2e32" stroke-width=".6"/><circle cx="37.6" cy="39.1" r="1" fill="#9a9ea5"/>` },
   ipod: { name: 'iPod', bg: 'background:#f07800', svg: () => `<defs>
     <linearGradient id="ipB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff8f1f"/><stop offset="1" stop-color="#e05a00"/></linearGradient>
     <linearGradient id="ipN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe3c4"/></linearGradient>${ds('ipF', '#7a2f00', .55)}</defs>
@@ -788,6 +821,7 @@ const ICONS = {
     <g filter="url(#ipF)" fill="url(#ipN)"><path d="M21 15.5 L45 10 V16.5 L21 22z"/><rect x="20" y="15.5" width="3.2" height="27"/><rect x="41.8" y="10" width="3.2" height="27"/>
       <ellipse cx="16.5" cy="43" rx="6.8" ry="5" transform="rotate(-20 16.5 43)"/><ellipse cx="38.3" cy="37.5" rx="6.8" ry="5" transform="rotate(-20 38.3 37.5)"/></g>` },
 };
+// Las apps instaladas desde la tienda se añaden al final de la cuadrícula
 const GRID = ['mensajes', 'calendario', 'fotos', 'camara', 'videos', 'bolsa', 'mapas', 'tiempo', 'reloj', 'calculadora', 'notas', 'ajustes'];
 const DOCK = ['telefono', 'mail', 'safari', 'ipod'];
 
@@ -796,7 +830,7 @@ function iconHTML(id) {
   return `<div class="aicon" data-app="${id}"><div class="icon" style="${ic.bg}"><svg viewBox="0 0 57 57">${ic.svg()}</svg></div><div class="label">${ic.name}</div></div>`;
 }
 function renderHome() {
-  $('#grid').innerHTML = GRID.map(iconHTML).join('');
+  $('#grid').innerHTML = (store.get('oyeApp', false) ? [...GRID, 'oye'] : GRID).map(iconHTML).join('');
   $('#dock').innerHTML = DOCK.map(iconHTML).join('');
   // El icono del reloj usa viewBox 100
 
@@ -1405,22 +1439,26 @@ APPS.calculadora = {
 APPS.notas = {
   build(el) {
     let notes = store.get('notas2', []);
+    // Nota que viene en el móvil: se puede leer, pero no editar ni borrar
+    const FIXED = [{ id: 'porsiacaso', fixed: true, t: new Date(2009, 3, 12, 22, 41).getTime(), text: 'Por si acaso\n\n1 · NULA\n2 · VANUE KROY\n3 · ARULA\n4 · HYRRA' }];
+    let shown = [];
     const save = () => store.set('notas2', notes);
     const nav = Nav(el, { style: 'notes' });
     const fmtD = t => { const d = new Date(t); const now = new Date(); return d.toDateString() === now.toDateString() ? hm(d) : d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3); };
     const title = n => (n.text.trim().split('\n')[0] || 'Nota nueva').slice(0, 22);
     const listView = { title: '', el: h('<div class="paper notelist" style="min-height:100%"></div>'), cls: '', right: { label: '<b style="font-size:22px;line-height:10px">+</b>', fn: () => edit(null) } };
     function drawList() {
-      notes.sort((a, b) => b.t - a.t);
-      listView.el.innerHTML = notes.map((n, i) => `<div class="row" data-i="${i}"><span>${escapeHTML(title(n))}</span><span class="d">${fmtD(n.t)}</span></div>`).join('');
-      nav.setTitle(`Notas (${notes.length})`);
+      shown = [...notes, ...FIXED].sort((a, b) => b.t - a.t);
+      listView.el.innerHTML = shown.map((n, i) => `<div class="row" data-i="${i}"><span>${escapeHTML(title(n))}</span><span class="d">${fmtD(n.t)}</span></div>`).join('');
+      nav.setTitle(`Notas (${shown.length})`);
     }
-    listView.el.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) edit(notes[+r.dataset.i]); });
+    listView.el.addEventListener('click', e => { const r = e.target.closest('.row'); if (r) edit(shown[+r.dataset.i]); });
     function edit(n) {
       const isNew = !n;
       if (isNew) n = { id: Date.now(), text: '', t: Date.now() };
       const ed = h(`<div class="paper noteed"><div class="when">${fmtD(n.t)}</div><textarea spellcheck="false"></textarea></div>`);
       const ta = $('textarea', ed); ta.value = n.text;
+      if (n.fixed) { ta.readOnly = true; nav.push({ title: title(n), el: ed, backLabel: 'Notas', onPop: drawList }); return; }
       nav.push({ title: title(n), el: ed, backLabel: 'Notas', right: { label: 'Borrar', fn: () => { notes = notes.filter(x => x !== n); save(); n._del = true; nav.pop(); } }, onPop: () => {
         if (n._del) { drawList(); return; }
         if (n.text !== ta.value) { n.text = ta.value; n.t = Date.now(); }
@@ -1947,10 +1985,65 @@ APPS.mail = {
 /* ---------- Safari ---------- */
 APPS.safari = {
   build(el) {
-    el.innerHTML = `<div class="safari"><div class="top"><div class="ttl">No se puede abrir la página</div><div class="fld url">http://</div><div class="fld q">Buscar</div></div>
-      <div class="pg"><h3>Safari no puede abrir la página</h3>Safari no puede abrir la página porque el iPhone no está conectado a Internet.</div>
+    const online = !!(settings.wifi && settings.wifiNet);
+    el.innerHTML = `<div class="safari"><div class="top"><div class="ttl"></div><div class="fld url"></div><div class="fld q">Buscar</div></div>
+      <div class="pg"></div>
       <div class="toolbar" style="position:relative"><svg viewBox="0 0 24 24" style="opacity:.5"><path d="M16 4L6 12l10 8z"/></svg><svg viewBox="0 0 24 24" style="opacity:.5"><path d="M8 4l10 8-10 8z"/></svg><svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg><svg viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 1 1 3 3 0 0 1 1-1h7v15h-7l-1 1-1-1H4z"/></svg><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="13" rx="1"/><path d="M8 3h13v13h-3V6H8z"/></svg></div></div>`;
-    $('.url', el).onclick = () => showAlert('Sin conexión', 'No hay conexión a Internet.');
+    const ttl = $('.ttl', el), url = $('.url', el), pg = $('.pg', el);
+    const set = (t, u, html) => { ttl.textContent = t; url.textContent = u; pg.innerHTML = html; pg.scrollTop = 0; };
+    if (!online) {
+      set('No se puede abrir la página', 'http://', '<h3>Safari no puede abrir la página</h3>Safari no puede abrir la página porque el iPhone no está conectado a Internet.');
+      url.onclick = () => showAlert('Sin conexión', 'No hay conexión a Internet.');
+      return;
+    }
+    pg.classList.add('web');
+    const head = '<div class="wh"><b>App Store</b></div>';
+    const QS = ['¿Cómo se llamaba tu primera mascota?', '¿En qué ciudad naciste?', '¿Cómo se llama tu madre?', '¿Cómo se llama tu mejor amigo?'];
+    function login() {
+      set('App Store · Iniciar sesión', 'http://tienda/login', `${head}<div class="wb">
+        <h4>Iniciar sesión</h4>
+        <label>Usuario</label><input class="wi" value="lunar_69" readonly>
+        <label>Contraseña</label><input class="wi" id="sfPass" type="password" autocomplete="off" autocapitalize="off">
+        <div class="werr"></div>
+        <button class="wbtn" id="sfLogin">Iniciar sesión</button>
+        <a class="wlink" id="sfForgot">¿Has olvidado tu contraseña?</a></div>`);
+      $('#sfLogin', pg).onclick = () => { $('.werr', pg).textContent = 'El usuario o la contraseña no son correctos.'; $('#sfPass', pg).value = ''; click(110, .3, .07); };
+      $('#sfForgot', pg).onclick = () => { click(1400, .02, .03); question(0); };
+    }
+    function question(n) {
+      set('App Store · Recuperar contraseña', 'http://tienda/recuperar', `${head}<div class="wb">
+        <h4>Recuperar contraseña</h4>
+        <div class="wstep">Pregunta ${n + 1} de ${QS.length}</div>
+        <p class="wq">${QS[n]}</p>
+        <input class="wi" id="sfAns" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <div class="werr"></div>
+        <button class="wbtn" id="sfNext">Siguiente</button>
+        <a class="wlink" id="sfBack">Volver</a></div>`);
+      const inp = $('#sfAns', pg);
+      const go = () => {
+        if (!inp.value.trim()) return;
+        if (hashCode(normText(inp.value)) === CONFIG.secHash[n]) { click(1300, .06, .05); if (n + 1 < QS.length) question(n + 1); else { store.set('tienda', true); shop(true); } }
+        else { $('.werr', pg).textContent = 'Respuesta incorrecta'; inp.value = ''; click(110, .3, .07); }
+      };
+      $('#sfNext', pg).onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      $('#sfBack', pg).onclick = login;
+    }
+    function shop(justIn) {
+      const inst = store.get('oyeApp', false);
+      set('App Store', 'http://tienda/', `${head}<div class="wb">
+        ${justIn ? '<div class="wok">Sesión iniciada</div>' : ''}
+        <div class="wuser">lunar_69</div>
+        <h4>Destacados</h4>
+        <div class="wapp"><div class="icon" style="${ICONS.oye.bg};width:57px;height:57px;flex-shrink:0"><svg viewBox="0 0 57 57">${ICONS.oye.svg()}</svg></div>
+          <div class="wapp-t"><b>Oye</b><span>Radio</span></div>
+          <button class="wget" id="sfGet" ${inst ? 'disabled' : ''}>${inst ? 'Instalada' : 'Gratis'}</button></div></div>`);
+      const b = $('#sfGet', pg);
+      if (!inst) b.onclick = () => {
+        if (b.dataset.st === 'go') { b.textContent = 'Instalando…'; b.disabled = true; setTimeout(() => { store.set('oyeApp', true); renderHome(); b.textContent = 'Instalada'; click(1318, .1, .05); }, 1800); return; }
+        b.dataset.st = 'go'; b.textContent = 'Instalar'; b.classList.add('go'); click(1400, .02, .03);
+      };
+    }
+    store.get('tienda', false) ? shop(false) : login();
   }
 };
 
