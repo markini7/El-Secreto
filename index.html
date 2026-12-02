@@ -1876,7 +1876,7 @@ APPS.telefono = {
     function call(num) {
       const d = normNum(num);
       if (settings.airplane) {
-        const c = h(`<div class="calling"><h2>${fmtNum(d)}</h2><p>llamada fallida</p><button disabled>Colgar</button></div>`);
+        const c = h(`<div class="calling"><h2>${fmtNum(d)}</h2><p>sin servicio</p><button disabled>Colgar</button></div>`);
         el.append(c); click(300, .25, .05); setTimeout(() => c.remove(), 1600); return;
       }
       RECENTS.unshift({ num: d, t: Date.now() }); RECENTS = RECENTS.slice(0, 30); store.set('recientes', RECENTS);
