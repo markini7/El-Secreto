@@ -228,7 +228,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .calc .disp.ok{background:linear-gradient(#bfe8b4,#e4f7de 40%,#cdeec3)}
 .calc .disp.shake{animation:shake .45s}
 .wboxes .pbox{width:48px;height:46px}
-.wboxes.shake{animation:shake .45s}
+.wboxes.shake,.grouped .group.shake{animation:shake .45s}
 .ck.off{opacity:.25;pointer-events:none}
 .ck.lit{box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.6)}
 .calc .keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr);gap:7px;padding:9px}
@@ -413,10 +413,10 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    ========================================================= */
 const CONFIG = {
   // Número de la Calculadora (cifrado) y huella de la red Wi-Fi con su contraseña
-  calcEnc: '5a57545e41',
-  wifiHash: '12gbyoangeo',
+  calcEnc: '3b56233b462755',
+  wifiHash: '112h4ehcjhk',
   // Palabra del juego de memoria (cifrada con la fecha) y su huella para el SMS
-  wordEnc: '7e657e757f',
+  wordEnc: '65791d7264687e1a7904',
   wordHash: '120mh7klsox',
   // Fecha del calendario que esconde algo (solo su huella)
   dateHash: 'a6ajp5yyg1',
@@ -1134,12 +1134,13 @@ const APPS = {};
 /* ---------- Ajustes ---------- */
 const settings = { airplane: store.get('airplane', true), wifi: store.get('wifi', false), wifiNet: store.get('wifiNet', ''), bright: store.get('bright', 0.85) };
 // Redes Wi-Fi de los vecinos: [nombre, rayitas de cobertura]. Todas piden una contraseña de 5 cifras.
-const WIFI_NETS = [['WLAN_4F2C', 3], ['Casa_Perez', 2], ['INVITADOS', 1], ['EAGLE', 3], ['iPhone de Sara', 2], ['Familia Ruiz', 1], ['WiFi_3B9A', 2], ['Despacho', 1]];
+const WIFI_NETS = [['HT8R3', 3], ['XJ2K7', 2], ['M9DQ4', 1], ['XJ7K2', 3], ['P3W8C', 2], ['K7MXA', 1], ['DV6R2', 2], ['R4JXK', 1]];
 const LOCK_ICON = '<svg width="11" height="14" viewBox="0 0 10 13" style="margin:0 8px;flex-shrink:0" fill="#444"><path d="M2 5.5V4a3 3 0 0 1 6 0v1.5h1v7H1v-7zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>';
 function wifiIcon(bars, fill = '#3c6bc0') {
   const arc = (r, on) => `<path d="M${9 - r} ${12 - r * .55}a${r} ${r} 0 0 1 ${r * 2} 0" fill="none" stroke="${on ? fill : '#c3c7cd'}" stroke-width="2"/>`;
   return `<svg width="18" height="14" viewBox="0 0 18 14" style="flex-shrink:0">${arc(3, bars >= 1)}${arc(6, bars >= 2)}${arc(9, bars >= 3)}<circle cx="9" cy="12" r="1.4" fill="${fill}"/></svg>`;
 }
+if (settings.wifiNet && !WIFI_NETS.some(n => n[0] === settings.wifiNet)) { settings.wifiNet = ''; store.set('wifiNet', ''); }
 function applyWifi() { screenEl.classList.toggle('wifi', !!(settings.wifi && settings.wifiNet)); }
 screenEl.classList.toggle('airplane', settings.airplane);
 applyWifi();
@@ -1192,31 +1193,28 @@ APPS.ajustes = {
         extra.append(h('<div class="gfoot">Se accederá automáticamente a las redes conocidas.</div>'));
       }
       function joinPage(name) {
-        let code = '';
-        const page = h(`<div class="grouped" style="text-align:center">
-          <div style="font-size:15px;color:#4c566c;text-shadow:0 1px 0 #fff;padding:8px 20px 14px">Introduce la contraseña de "${escapeHTML(name)}"</div>
-          <div class="wboxes" style="display:flex;justify-content:center;gap:10px">${'<div class="pbox"></div>'.repeat(5)}</div>
-          <div class="wmsg" style="height:22px;margin-top:10px;font-size:14px;font-weight:bold;color:#c0392b"></div>
-          <div class="dial" style="position:relative;inset:auto;height:216px;margin-top:6px;background:none"><div class="pad" style="height:216px">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k => k === '' ? '<div class="dk" style="background:linear-gradient(#c9cdd3,#b3b8bf)"></div>' : `<button class="dk ${k === 'del' ? 'gray' : ''}" data-w="${k}">${k === 'del' ? DEL_ICON : `<b>${k}</b>`}</button>`).join('')}</div></div>
+        const page = h(`<div class="grouped">
+          <div class="ghead" style="text-align:center;font-weight:normal;font-size:15px">Introduce la contraseña de "${escapeHTML(name)}"</div>
+          <div class="group"><div class="row" style="cursor:text"><span style="width:110px">Contraseña</span><input class="wpass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;border:0;outline:0;font:inherit;font-weight:normal;font-size:17px;color:#385487;background:transparent;-webkit-user-select:text;user-select:text"></div></div>
+          <div class="wmsg" style="height:22px;text-align:center;font-size:14px;font-weight:bold;color:#c0392b"></div>
+          <div style="padding:6px 9px"><button class="wjoin" style="width:100%;height:44px;border-radius:9px;color:#fff;font-size:17px;font-weight:bold;text-shadow:0 -1px 0 rgba(0,0,0,.35);background:linear-gradient(#7fa6ea,#3f72d6 50%,#2d62ca 51%,#3066cf);box-shadow:inset 0 0 0 1px #24539e">Conectarse</button></div>
         </div>`);
-        const boxes = $$('.pbox', page), msg = $('.wmsg', page), bx = $('.wboxes', page);
-        const paintB = () => boxes.forEach((b, i) => b.classList.toggle('f', i < code.length));
-        page.addEventListener('click', e => {
-          const k = e.target.closest('[data-w]')?.dataset.w; if (!k) return;
-          click(1500, .03);
-          if (k === 'del') { code = code.slice(0, -1); paintB(); return; }
-          if (code.length >= 5) return;
-          code += k; paintB(); msg.textContent = '';
-          if (code.length === 5) setTimeout(() => {
-            if (hashCode(name + ':' + code) === CONFIG.wifiHash) {
-              settings.wifiNet = name; store.set('wifiNet', name); applyWifi(); click(1100, .08, .05);
-              nav.pop(); draw();
-            } else {
-              bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
-              msg.textContent = 'Contraseña incorrecta'; code = ''; setTimeout(paintB, 250);
-            }
-          }, 200);
-        });
+        const inp = $('.wpass', page), msg = $('.wmsg', page), grp = $('.group', page);
+        const tryJoin = () => {
+          const pass = inp.value.trim(); if (!pass) return;
+          if (hashCode(name + ':' + pass.toUpperCase()) === CONFIG.wifiHash) {
+            settings.wifiNet = name; store.set('wifiNet', name); applyWifi(); click(1100, .08, .05);
+            inp.blur(); nav.pop(); draw();
+          } else {
+            click(110, .3, .07);
+            grp.classList.remove('shake'); void grp.offsetWidth; grp.classList.add('shake');
+            msg.textContent = 'Contraseña incorrecta'; inp.value = '';
+          }
+        };
+        $('.wjoin', page).onclick = tryJoin;
+        inp.onkeydown = e => { if (e.key === 'Enter') tryJoin(); };
+        inp.oninput = () => { msg.textContent = ''; };
+        setTimeout(() => inp.focus(), 380);
         nav.push({ title: 'Contraseña', el: page });
       }
       draw();
@@ -1495,7 +1493,6 @@ APPS.mensajes = {
         if (!c) { const d = normNum(to.value); if (!d) return; c = chatFor(d); nav.setTitle(fmtNum(c.num)); $('.toField', wrap).remove(); sc.style.top = '0'; }
         if (settings.airplane) { showAlert('Modo avión', 'Desactiva el modo avión para enviar mensajes.', 'OK'); return; }
         c.msgs.push(['out', t, Date.now()]); saveChats(); inp.value = ''; paint(); click(900, .06, .04);
-        smsReply(c.num, t);
       };
       $('button', wrap).onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
       current = { c: () => c, paint };
@@ -1631,11 +1628,11 @@ APPS.calendario = {
       }, i * 35)));
       const t0 = cells.length * 35 + 400;
       [...word].forEach((ch, k) => game.timers.push(setTimeout(() => {
-        const c = cells[2 * 7 + 1 + k]; if (!c) return;
+        const c = cells[(k < 5 ? 2 : 3) * 7 + 1 + (k % 5)]; if (!c) return;
         c.textContent = ch; c.style.fontSize = '30px'; c.style.color = '#1d2733';
-        click(520 + k * 90, .12, .06);
-      }, t0 + k * 450)));
-      game.timers.push(setTimeout(() => { if (game) game.done = true; }, t0 + word.length * 450));
+        click(520 + (k % 5) * 90, .12, .06);
+      }, t0 + k * 380)));
+      game.timers.push(setTimeout(() => { if (game) game.done = true; }, t0 + word.length * 380));
     }
     // La palabra no está escrita tal cual: se descifra con la propia fecha
     function secretWord() {
