@@ -353,6 +353,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safe .sdtag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;font-size:12px;font-weight:bold;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .safe .skeys{display:flex;gap:8px;padding:10px;border-radius:10px;background:linear-gradient(#202327,#141619);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
 .safe .sk{width:46px;height:58px;border-radius:6px;background:linear-gradient(#f4f5f6,#b9bdc3 55%,#9a9fa6);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31;transition:background .15s}
+.safe .sk svg{fill:#33363b;opacity:.85;pointer-events:none}
+.safe .sk.ok svg,.safe .sk.bad svg{fill:#fff}
 .safe .sk.press{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31;background:linear-gradient(#ffffff,#d5d8dc)}
 .safe .sk.ok{background:linear-gradient(#a8f29b,#4cd964 55%,#2fb84a)}
 .safe .sk.bad{background:linear-gradient(#ff9a8f,#ff3b2f 55%,#d0261d)}
@@ -2181,7 +2183,7 @@ APPS.caja = {
     el.innerHTML = `<div class="safe">
       <div class="slights"><span class="sl" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
       <div class="sdial off"><svg viewBox="0 0 120 120" width="112" height="112">${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 5 ? 5 : 9}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text x="${60 + 38 * Math.sin(a)}" y="${64 - 38 * Math.cos(a)}" font-size="11" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t + '<circle cx="60" cy="60" r="16" fill="#3b3f45" stroke="#1d1f22"/>'; })()}</svg><span class="sdtag">Por hacer</span></div>
-      <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"></button>`).join('')}</div>
+      <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"><svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="9" cy="18" rx="4.2" ry="3.1" transform="rotate(-20 9 18)"/><rect x="12" y="4" width="1.8" height="14"/><path d="M13.8 4c1 3 6 4 4.6 9.5C18 10 16 8.5 13.8 8.5z"/></svg></button>`).join('')}</div>
       <div class="spad off">${['1','2','3','4','5','6','7','8','9','','0',''].map(k => `<span>${k}</span>`).join('')}<span class="sdtag">Por hacer</span></div>
     </div>`;
     const keys = $$('.sk', el);
