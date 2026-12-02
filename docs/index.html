@@ -400,6 +400,10 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safari .web .wget:disabled{opacity:.7}
 
 .mapv{position:absolute;inset:0}
+.mapv .marea{position:absolute;top:44px;left:0;right:0;bottom:44px;background:#d9d4c6;display:flex;align-items:center;justify-content:center}
+.mpz{position:relative;width:320px;height:320px;background:#8f8a7e}
+.mpz .mt{position:absolute;left:0;top:0;width:80px;height:80px;background-size:320px 320px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:transform .15s ease;cursor:pointer}
+.mpz svg{display:block}
 .mapv .search{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;padding:0 8px;background:linear-gradient(#b4c0d1,#8c9db6 50%,#7e90ab 51%,#6d84a2);border-bottom:1px solid #2d3642;z-index:2}
 .mapv .search div{flex:1;height:30px;border-radius:15px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.45);font-size:14px;color:#aaa;display:flex;align-items:center;padding-left:12px}
 
@@ -484,6 +488,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Código que dibuja la ruta de Mapas (cifrado)
+  mapEnc: '59594254',
   // Temporizador de 2:47 y combinación del dial (cifrada / huellas)
   comboEnc: '3b564c2b5d522c5d4f2e47',
   timerHash: '1kr0m8v3t1s',
@@ -1976,8 +1982,102 @@ APPS.bolsa = {
 };
 
 /* ---------- Mapas ---------- */
+/* ---------- Mapas con conexión: puzzle de 4x4 ----------
+   El mapa tiene una cuadrícula de calles grises. Cuatro números con forma de display
+   digital están hechos con esas mismas calles, así que no se distinguen. Al montar el
+   puzzle, una ruta roja recorre las calles y dibuja los cuatro números. */
+const mapCode = () => { const k = 'mapa', e = CONFIG.mapEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
+const DIG_X = [25, 95, 175, 245], DIG_Y = 120, DIG_W = 50, DIG_H = 80;
+function digitPath(dg, x, y) {
+  const w = DIG_W, h = DIG_H, m = y + h / 2, b = y + h, r = x + w;
+  return {
+    0: `M${x} ${y}H${r}V${b}H${x}Z`, 1: `M${r} ${y}V${b}`, 2: `M${x} ${y}H${r}V${m}H${x}V${b}H${r}`,
+    3: `M${x} ${y}H${r}V${b}H${x}M${x} ${m}H${r}`, 4: `M${x} ${y}V${m}H${r}M${r} ${y}V${b}`,
+    5: `M${r} ${y}H${x}V${m}H${r}V${b}H${x}`, 6: `M${r} ${y}H${x}V${b}H${r}V${m}H${x}`,
+    7: `M${x} ${y}H${r}V${b}`, 8: `M${x} ${y}H${r}V${b}H${x}Z M${x} ${m}H${r}`, 9: `M${r} ${m}H${x}V${y}H${r}V${b}H${x}`,
+  }[dg];
+}
+function mapBaseSVG(inner = '') {
+  const st = 'stroke="#c3c0b8" stroke-width="6" stroke-linecap="square" fill="none"';
+  const H = [40, 120, 160, 200, 255].map(y => `<path d="M0 ${y}H320" ${st}/>`).join('') + `<path d="M0 85H140" ${st}/><path d="M120 290H320" ${st}/>`;
+  const V = [25, 75, 95, 145, 175, 225, 245, 295].map(x => `<path d="M${x} 0V320" ${st}/>`).join('') + `<path d="M120 0V120" ${st}/><path d="M200 200V320" ${st}/>`;
+  const lab = (x, y, t, rot = 0, c = '#8d897f') => `<text x="${x}" y="${y}" font-size="8" font-family="Helvetica,Arial" font-weight="bold" fill="${c}" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+    <rect width="320" height="320" fill="#ebe6d8"/>
+    <rect x="250" y="5" width="65" height="30" rx="3" fill="#bcdba2"/><rect x="180" y="45" width="40" height="70" rx="3" fill="#cfe5b8"/>
+    <path d="M0 262 Q30 250 55 268 T70 320 H0z" fill="#9ccaf0"/><circle cx="270" cy="300" r="12" fill="#e9d7b0"/>
+    ${H}${V}
+    <path d="M-5 318 L150 205 L330 100" stroke="#e8c15a" stroke-width="9" fill="none"/><path d="M-5 318 L150 205 L330 100" stroke="#f6dc8c" stroke-width="6" fill="none"/>
+    ${lab(128, 37, 'Calle Mayor')}${lab(30, 82, 'C/ del Olmo')}${lab(4, 116, 'Ronda Sur')}${lab(250, 252, 'Paseo Norte')}${lab(205, 140, 'Av. del Puerto', -30, '#a3812a')}
+    ${lab(262, 24, 'Parque', 0, '#4b7a2a')}${lab(14, 300, 'Lago', 0, '#3a6c9c')}${lab(186, 85, 'Jardín', 0, '#4b7a2a')}${lab(258, 304, 'Plaza', 0, '#8a6f3a')}
+    ${lab(147, 315, 'C/ Luna', -90)}${lab(297, 75, 'C/ Sol', 90)}
+    ${inner}</svg>`;
+}
+function mapPuzzle(el, area) {
+  const N = 4, T = 80;
+  let board = store.get('mapaBoard', null);
+  if (!board || board.length !== 16) {
+    board = [...Array(16).keys()]; let blank = 15, prev = -1;
+    for (let k = 0; k < 220; k++) {
+      const r = Math.floor(blank / N), c = blank % N, opts = [];
+      if (r > 0) opts.push(blank - N); if (r < N - 1) opts.push(blank + N); if (c > 0) opts.push(blank - 1); if (c < N - 1) opts.push(blank + 1);
+      const ch = opts.filter(o => o !== prev); const nxt = ch[Math.floor(Math.random() * ch.length)];
+      [board[blank], board[nxt]] = [board[nxt], board[blank]]; prev = blank; blank = nxt;
+    }
+    if (board.every((t, i) => t === i)) [board[0], board[1], board[4], board[5]] = [board[4], board[0], board[5], board[1]];
+    store.set('mapaBoard', board);
+  }
+  const img = svgURI(mapBaseSVG()).replace(/"/g, "'");
+  const wrap = h(`<div class="mpz"></div>`); area.append(wrap);
+  const tiles = {};
+  for (let t = 0; t < 15; t++) {
+    const d = h(`<div class="mt" style="background-image:${img};background-position:${-(t % N) * T}px ${-Math.floor(t / N) * T}px"></div>`);
+    d.dataset.t = t; wrap.append(d); tiles[t] = d;
+  }
+  const place = () => board.forEach((t, i) => { if (t !== 15) tiles[t].style.transform = `translate(${(i % N) * T}px,${Math.floor(i / N) * T}px)`; });
+  place();
+  let done = false;
+  wrap.addEventListener('click', e => {
+    const d = e.target.closest('.mt'); if (!d || done) return;
+    const i = board.indexOf(+d.dataset.t), blank = board.indexOf(15);
+    const ri = Math.floor(i / N), ci = i % N, rb = Math.floor(blank / N), cb = blank % N;
+    if (Math.abs(ri - rb) + Math.abs(ci - cb) !== 1) return;
+    [board[i], board[blank]] = [board[blank], board[i]]; store.set('mapaBoard', board); click(1800, .015, .04); place();
+    if (board.every((t, k) => t === k)) {
+      done = true; store.set('mapaOk', true);
+      const last = h(`<div class="mt" style="background-image:${img};background-position:-240px -240px;transform:translate(240px,240px);opacity:0;transition:opacity .5s"></div>`);
+      wrap.append(last); requestAnimationFrame(() => last.style.opacity = 1);
+      setTimeout(() => { wrap.remove(); mapRoute(area, true); }, 900);
+    }
+  });
+}
+function mapRoute(area, animate) {
+  const code = mapCode();
+  const paths = [...code].map((dg, i) => `<path class="mroute" d="${digitPath(+dg, DIG_X[i], DIG_Y)}" stroke="#e0261a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
+  const pin = `<g class="mpin" transform="translate(${DIG_X[0]} ${DIG_Y})"><ellipse cx="0" cy="2" rx="5" ry="2" fill="#000" opacity=".25"/><path d="M0 0 L-1 -14" stroke="#777" stroke-width="1.5"/><circle cx="-1" cy="-17" r="5.5" fill="#e0261a" stroke="#8e0d06"/><circle cx="-2.5" cy="-18.5" r="1.6" fill="#fff" opacity=".8"/></g>`;
+  const box = h(`<div class="mpz">${mapBaseSVG(paths + pin)}</div>`);
+  area.append(box);
+  const ps = $$('.mroute', box);
+  if (!animate) return;
+  let t0 = 300;
+  ps.forEach(pth => {
+    const L = pth.getTotalLength(); pth.style.strokeDasharray = L; pth.style.strokeDashoffset = L;
+    const dur = Math.max(900, L * 7);
+    setTimeout(() => { pth.style.transition = `stroke-dashoffset ${dur}ms linear`; pth.style.strokeDashoffset = 0; }, t0);
+    t0 += dur + 250;
+  });
+  setTimeout(() => click(1318, .2, .05), t0);
+}
+
 APPS.mapas = {
   build(el) {
+    if (settings.wifi && settings.wifiNet) {
+      el.innerHTML = `<div class="mapv"><div class="search"><div>Buscar o dirección</div></div><div class="marea"></div>
+        <div class="toolbar"><svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l7.5 3 3 7.5z"/></svg><span style="color:#fff;font-weight:bold;text-shadow:0 -1px 0 rgba(0,0,0,.4)">Buscar</span><span style="color:#fff;font-weight:bold;opacity:.6">Indicaciones</span><svg viewBox="0 0 24 24"><path d="M3 21V3l18 18z"/></svg></div></div>`;
+      const area = $('.marea', el);
+      store.get('mapaOk', false) ? mapRoute(area, false) : mapPuzzle(el, area);
+      return;
+    }
     let roads = '';
     for (let i = 0; i < 9; i++) roads += `<path d="M${i * 45 - 20} -10 L${i * 40 + 10} 470" stroke="#fff" stroke-width="5"/><path d="M-10 ${i * 55 + 10} L340 ${i * 50 - 20}" stroke="#fff" stroke-width="4"/>`;
     el.innerHTML = `<div class="mapv"><div class="search"><div>Buscar o dirección</div></div>
