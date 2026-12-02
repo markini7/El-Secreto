@@ -230,6 +230,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .wboxes .pbox{width:48px;height:46px}
 .wboxes.shake,.grouped .group.shake{animation:shake .45s}
 .ck.off{opacity:.25;pointer-events:none}
+.calc .z{position:relative;display:inline-block}
+.calc .z::after{content:"";position:absolute;left:50%;top:50%;width:.09em;height:.82em;margin:-.41em 0 0 -.045em;background:currentColor;border-radius:.05em;transform:rotate(28deg)}
 .ck.lit{box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.6)}
 .calc .keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr);gap:7px;padding:9px}
 .ck{border-radius:8px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 #000;box-shadow:0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(0,0,0,.6);
@@ -1263,7 +1265,7 @@ APPS.calculadora = {
       <button class="ck" data-k="7">7</button><button class="ck" data-k="8">8</button><button class="ck" data-k="9">9</button><button class="ck op" data-k="-">−</button>
       <button class="ck" data-k="4">4</button><button class="ck" data-k="5">5</button><button class="ck" data-k="6">6</button><button class="ck op" data-k="+">+</button>
       <button class="ck" data-k="1">1</button><button class="ck" data-k="2">2</button><button class="ck" data-k="3">3</button><button class="ck eq" data-k="=">=</button>
-      <button class="ck zero" data-k="0">0</button><button class="ck" data-k=".">,</button></div></div>`;
+      <button class="ck zero" data-k="0"><span class="z">0</span></button><button class="ck" data-k=".">,</button></div></div>`;
     let disp = '0', acc = null, op = null, fresh = true, mem = 0;
     const v = $('.v', el), m = $('.m', el), tg = $('.tg', el), rt = $('.rt', el), dispEl = $('.disp', el);
     const fmt = n => {
@@ -1272,6 +1274,8 @@ APPS.calculadora = {
       if (s.replace(/[-.]/g, '').length > 9) s = n.toExponential(4);
       return s;
     };
+    // Los ceros de la calculadora van tachados para no confundirlos con la letra O
+    const setZ = (node, t) => { node.innerHTML = escapeHTML(String(t)).replace(/0/g, '<span class="z">0</span>'); };
     const calc = (a, b, o) => o === '+' ? a + b : o === '-' ? a - b : o === '*' ? a * b : b === 0 ? NaN : a / b;
 
     /* ---- Minijuego "llega al número" ----
@@ -1296,12 +1300,12 @@ APPS.calculadora = {
     function paintGame() {
       const [nums, target] = ROUNDS[game.r];
       m.textContent = (game.r + 1) + '/' + ROUNDS.length;
-      tg.textContent = '= ' + target;
+      setZ(tg, '= ' + target);
       let expr = String(nums[0]);
       for (let i = 1; i < nums.length; i++) expr += ' ' + (game.ops[i - 1] ? SIGN[game.ops[i - 1]] : '_') + ' ' + nums[i];
-      v.textContent = expr;
+      setZ(v, expr);
       dispEl.style.fontSize = nums.length > 4 ? '27px' : nums.length > 3 ? '32px' : '40px';
-      rt.textContent = game.ops.length ? '= ' + fmt(running()).replace('.', ',') : '';
+      setZ(rt, game.ops.length ? '= ' + fmt(running()).replace('.', ',') : '');
       $$('.ck', el).forEach(b => {
         const k = b.dataset.k, on = !game.done && ('+-*/'.includes(k) || k === 'C');
         b.classList.toggle('off', !on);
@@ -1312,7 +1316,7 @@ APPS.calculadora = {
       if (game) { paintGame(); return; }
       $$('.ck', el).forEach(b => b.classList.remove('off', 'lit'));
       tg.textContent = ''; rt.textContent = '';
-      v.textContent = disp.replace('.', ',');
+      setZ(v, disp.replace('.', ','));
       dispEl.style.fontSize = disp.length > 8 ? '40px' : '54px';
       m.textContent = 'm';
       $$('.ck.op', el).forEach(b => b.classList.toggle('on', fresh && op === b.dataset.k));
