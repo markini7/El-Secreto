@@ -330,6 +330,18 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safari .fld.url{flex:2}.safari .fld.q{flex:1;border-radius:15px;color:#aaa}
 .safari .pg{flex:1;padding:70px 26px;text-align:center;color:#555}
 .safari .pg h3{font-size:20px;margin-bottom:10px;color:#333}
+.radio{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:14px 12px;background:linear-gradient(#3a2a1e,#1c140e);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 2px,transparent 2px 6px),linear-gradient(#4a3424,#1c140e)}
+.radio .rlcd{position:relative;height:118px;border-radius:10px;padding:10px 14px;background:linear-gradient(#ffd27a,#e9a640);box-shadow:inset 0 2px 8px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.15);color:#3a2408;font-family:"Courier New",ui-monospace,monospace}
+.radio .rband{position:absolute;left:14px;top:12px;font-size:14px;font-weight:bold}
+.radio .rmhz{position:absolute;right:14px;top:44px;font-size:14px;font-weight:bold}
+.radio .rfreq{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:52px;font-weight:bold;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.radio .rrds{position:absolute;left:10px;right:10px;bottom:10px;height:22px;border-top:1px solid rgba(58,36,8,.35);padding-top:4px;text-align:center;font-size:17px;font-weight:bold;letter-spacing:1px;white-space:pre;overflow:hidden}
+.radio .rscale{border-radius:8px;background:linear-gradient(#2a1d14,#120c08);box-shadow:inset 0 2px 6px rgba(0,0,0,.7);padding:4px 0;touch-action:none;cursor:ew-resize}
+.radio .rbtns{display:flex;align-items:center;gap:10px}
+.radio .rbtns button{width:64px;height:44px;border-radius:8px;background:linear-gradient(#d8d8d8,#9a9a9a);box-shadow:inset 0 0 0 1px #555,0 2px 3px rgba(0,0,0,.5)}
+.radio .rbtns svg{width:24px;height:24px;fill:#333}
+.radio .rbtns .rhint{flex:1;text-align:center;color:#a89272;font-size:13px;font-weight:bold}
+.radio .rgrill{flex:1;border-radius:10px;background:radial-gradient(circle,#0d0907 1.6px,transparent 1.8px) 0 0/9px 9px,linear-gradient(#2c2018,#18110c);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
 .safari .pg.web{padding:0;text-align:left;color:#222;background:#f2f4f7;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .safari .web .wh{height:46px;display:flex;align-items:center;padding:0 14px;background:linear-gradient(#5d7fb8,#2f5596);color:#fff;font-size:20px;letter-spacing:.3px;text-shadow:0 -1px 0 rgba(0,0,0,.35)}
 .safari .web .wb{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
@@ -433,6 +445,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Número que lee la emisora (cifrado)
+  radioEnc: '594c505d485156495d',
   // Respuestas de seguridad de la tienda (solo sus huellas, en orden)
   secHash: ["1ujey6ho6g9","6jaxxu0dm9","9l419g1dm5","2eyhs9oxhp6"],
   // Código para quitar el modo avión (solo su huella)
@@ -2044,6 +2058,95 @@ APPS.safari = {
       };
     }
     store.get('tienda', false) ? shop(false) : login();
+  }
+};
+
+/* ---------- Oye (radio) ----------
+   Una radio FM de 88 a 108. En casi todo el dial solo hay ruido. Cerca de 104,7 aparecen
+   cifras sueltas entre interferencias; justo en 104,7 suena un aviso y una voz lee las
+   cifras del número final, que también se escriben en la pantalla. */
+APPS.oye = {
+  bar: 'black',
+  build(el) {
+    const MIN = 88, MAX = 108, ST = 104.7;
+    let f = store.get('oyeFreq', 91.3);
+    el.innerHTML = `<div class="radio">
+      <div class="rlcd"><span class="rband">FM</span><span class="rfreq"></span><span class="rmhz">MHz</span><div class="rrds"></div></div>
+      <div class="rscale"><svg viewBox="0 0 300 70" width="100%" height="70">${(() => { let t = ''; for (let m = MIN; m <= MAX + .001; m += .5) { const x = 10 + (m - MIN) / (MAX - MIN) * 280, big = Math.abs(m - Math.round(m)) < .01 && Math.round(m) % 2 === 0; t += `<rect x="${x - .5}" y="${big ? 30 : 38}" width="1" height="${big ? 22 : 12}" fill="#d9c9a3"/>`; if (big) t += `<text x="${x}" y="22" font-size="11" fill="#d9c9a3" text-anchor="middle" font-family="Helvetica,Arial" font-weight="bold">${Math.round(m)}</text>`; } return t; })()}<rect class="rneedle" y="8" width="2.4" height="54" fill="#ff3b2f"/></svg></div>
+      <div class="rbtns"><button data-r="-1"><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button><div class="rhint">Arrastra el dial</div><button data-r="1"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button></div>
+      <div class="rgrill"></div></div>`;
+    const freqEl = $('.rfreq', el), rds = $('.rrds', el), needle = $('.rneedle', el), scale = $('.rscale', el);
+    const digits = () => { const k = 'oye', e = CONFIG.radioEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
+    const WORDS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
+    // ---- Ruido de radio ----
+    let ctx = null, noiseGain = null, src = null;
+    try {
+      ctx = actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = .6;
+      noiseGain = ctx.createGain(); noiseGain.gain.value = 0;
+      src.connect(bp); bp.connect(noiseGain); noiseGain.connect(ctx.destination); src.start();
+    } catch (e) {}
+    const setNoise = v => { if (noiseGain) noiseGain.gain.setTargetAtTime(v, ctx.currentTime, .05); };
+    // ---- Emisora ----
+    let station = null, glitch = null;
+    const say = w => new Promise(res => {
+      try {
+        if (!window.speechSynthesis) return setTimeout(res, 800);
+        const u = new SpeechSynthesisUtterance(w); u.lang = 'es-ES'; u.rate = .75; u.pitch = .6;
+        let done = false; const fin = () => { if (!done) { done = true; res(); } };
+        u.onend = fin; u.onerror = fin; setTimeout(fin, 2500);
+        speechSynthesis.speak(u);
+      } catch (e) { setTimeout(res, 800); }
+    });
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    async function broadcast(token) {
+      const num = digits();
+      while (station === token) {
+        rds.textContent = '· · ·';
+        for (const [i, fr] of [880, 660, 440].entries()) { if (station !== token) return; click(fr, .35, .05); await wait(450); }
+        await wait(500);
+        let shown = '';
+        for (let i = 0; i < num.length; i++) {
+          if (station !== token) return;
+          shown += num[i] + (i === 2 || i === 5 ? '  ' : ' ');
+          rds.textContent = shown.trim();
+          await say(WORDS[+num[i]]); await wait(350);
+        }
+        await wait(3000);
+      }
+    }
+    function startStation() { if (station) return; const tok = {}; station = tok; setNoise(.015); broadcast(tok); }
+    function stopStation() { station = null; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+    function update(save = true) {
+      f = Math.round(Math.min(MAX, Math.max(MIN, f)) * 10) / 10;
+      freqEl.textContent = f.toFixed(1).replace('.', ',');
+      needle.setAttribute('x', 10 + (f - MIN) / (MAX - MIN) * 280 - 1.2);
+      const d = Math.abs(f - ST);
+      clearInterval(glitch); glitch = null;
+      if (d < .05) { startStation(); }
+      else {
+        stopStation();
+        if (d <= .4) {
+          setNoise(.05 + d * .12);
+          const num = digits();
+          glitch = setInterval(() => { rds.textContent = Array.from({ length: 6 }, () => Math.random() < .35 ? num[Math.floor(Math.random() * num.length)] : '·').join(' '); }, 260);
+        } else { setNoise(.12); rds.textContent = ''; }
+      }
+      if (save) store.set('oyeFreq', f);
+    }
+    // ---- Controles ----
+    let drag = null;
+    scale.addEventListener('pointerdown', e => { drag = { x: e.clientX, f }; scale.setPointerCapture(e.pointerId); });
+    scale.addEventListener('pointermove', e => { if (!drag) return; f = drag.f + (e.clientX - drag.x) / S / scale.clientWidth * (MAX - MIN); update(false); });
+    const end = () => { if (drag) { drag = null; update(); } };
+    scale.addEventListener('pointerup', end); scale.addEventListener('pointercancel', end);
+    $('.rbtns', el).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; f += +b.dataset.r * .1; click(1600, .015, .03); update(); });
+    update(false);
+    return () => { stopStation(); clearInterval(glitch); try { src && src.stop(); noiseGain && noiseGain.disconnect(); } catch (e) {} };
   }
 };
 
