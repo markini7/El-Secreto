@@ -1880,6 +1880,10 @@ APPS.reloj = {
         go.onclick = () => {
           click(1200, .03, .04);
           if (TIMER.end) { stopTimer(); }
+          else if (hashCode('timer:' + (m * 60 + sec)) === CONFIG.timerHash) {
+            // Con 2:47 no hace falta esperar: sale la combinación al momento
+            TIMER.combo = true; [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
+          }
           else if (m * 60 + sec > 0) { startTimer(m * 60 + sec); }
           paint();
         };
