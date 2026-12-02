@@ -401,8 +401,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 
 .mapv{position:absolute;inset:0}
 .mapv .marea{position:absolute;top:44px;left:0;right:0;bottom:44px;background:#d9d4c6;display:flex;align-items:center;justify-content:center}
-.mpz{position:relative;width:320px;height:320px;background:#8f8a7e}
-.mpz .mt{position:absolute;left:0;top:0;width:80px;height:80px;background-size:320px 320px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:transform .15s ease;cursor:pointer}
+.mpz{position:relative;width:300px;height:300px;background:#8f8a7e;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.mpz .mt{position:absolute;left:0;top:0;width:100px;height:100px;background-size:300px 300px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:transform .15s ease;cursor:pointer}
 .mpz svg{display:block}
 .mapv .search{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;padding:0 8px;background:linear-gradient(#b4c0d1,#8c9db6 50%,#7e90ab 51%,#6d84a2);border-bottom:1px solid #2d3642;z-index:2}
 .mapv .search div{flex:1;height:30px;border-radius:15px;background:#fff;box-shadow:inset 0 1px 2px rgba(0,0,0,.45);font-size:14px;color:#aaa;display:flex;align-items:center;padding-left:12px}
@@ -1998,54 +1998,72 @@ function digitPath(dg, x, y) {
   }[dg];
 }
 function mapBaseSVG(inner = '') {
-  const st = 'stroke="#c3c0b8" stroke-width="6" stroke-linecap="square" fill="none"';
-  const H = [40, 120, 160, 200, 255].map(y => `<path d="M0 ${y}H320" ${st}/>`).join('') + `<path d="M0 85H140" ${st}/><path d="M120 290H320" ${st}/>`;
-  const V = [25, 75, 95, 145, 175, 225, 245, 295].map(x => `<path d="M${x} 0V320" ${st}/>`).join('') + `<path d="M120 0V120" ${st}/><path d="M200 200V320" ${st}/>`;
-  const lab = (x, y, t, rot = 0, c = '#8d897f') => `<text x="${x}" y="${y}" font-size="8" font-family="Helvetica,Arial" font-weight="bold" fill="${c}" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
-    <rect width="320" height="320" fill="#ebe6d8"/>
-    <rect x="250" y="5" width="65" height="30" rx="3" fill="#bcdba2"/><rect x="180" y="45" width="40" height="70" rx="3" fill="#cfe5b8"/>
-    <path d="M0 262 Q30 250 55 268 T70 320 H0z" fill="#9ccaf0"/><circle cx="270" cy="300" r="12" fill="#e9d7b0"/>
-    ${H}${V}
-    <path d="M-5 318 L150 205 L330 100" stroke="#e8c15a" stroke-width="9" fill="none"/><path d="M-5 318 L150 205 L330 100" stroke="#f6dc8c" stroke-width="6" fill="none"/>
-    ${lab(128, 37, 'Calle Mayor')}${lab(30, 82, 'C/ del Olmo')}${lab(4, 116, 'Ronda Sur')}${lab(250, 252, 'Paseo Norte')}${lab(205, 140, 'Av. del Puerto', -30, '#a3812a')}
-    ${lab(262, 24, 'Parque', 0, '#4b7a2a')}${lab(14, 300, 'Lago', 0, '#3a6c9c')}${lab(186, 85, 'Jardín', 0, '#4b7a2a')}${lab(258, 304, 'Plaza', 0, '#8a6f3a')}
-    ${lab(147, 315, 'C/ Luna', -90)}${lab(297, 75, 'C/ Sol', 90)}
+  // Calles: borde gris + relleno blanco. Los números están hechos con estas mismas calles.
+  const minor = [
+    'M0 40 C60 33 115 47 145 40 S250 30 320 37', 'M0 85 H150', 'M170 81 Q230 70 320 82',
+    'M0 120 H320', 'M0 160 H320', 'M0 200 H320',
+    'M0 249 C70 257 140 242 225 250 S290 257 320 252', 'M110 292 H225', 'M245 292 H320',
+    'M25 0 V320', 'M75 85 V232', 'M95 0 V249', 'M145 40 V300', 'M175 81 V320', 'M225 0 V250', 'M245 82 V292', 'M295 37 V320',
+    'M85 160 V200', 'M160 160 V200', 'M235 120 V160', 'M120 0 V40', 'M200 250 V320', 'M270 200 V249', 'M50 249 V320',
+  ];
+  const out = minor.map(d => `<path d="${d}" stroke="#bdb6a6" stroke-width="9" fill="none" stroke-linecap="butt"/>`).join('');
+  const fill = minor.map(d => `<path d="${d}" stroke="#fdfcf8" stroke-width="6" fill="none" stroke-linecap="square"/>`).join('');
+  const av = 'M-5 318 C70 270 140 222 205 196 S300 128 330 104';
+  const round = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#fdfcf8" stroke="#bdb6a6" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5.5" fill="#a9d68f" stroke="#8cbf72" stroke-width="1"/>`;
+  const trees = (pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#8cc472"/><circle cx="${x - 1}" cy="${y - 1}" r="1.3" fill="#b5dd9c"/>`).join('');
+  const lab = (x, y, t, rot = 0, c = '#857f72', sz = 7.5) => `<text x="${x}" y="${y}" font-size="${sz}" font-family="Helvetica,Arial" font-weight="bold" fill="${c}" stroke="#f4f1ea" stroke-width="2.2" paint-order="stroke" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
+  const poi = (x, y, bg, sym) => `<g transform="translate(${x} ${y})"><rect x="-6" y="-6" width="12" height="12" rx="3" fill="${bg}" stroke="#fff" stroke-width="1.2"/>${sym}</g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="300" height="300">
+    <rect width="320" height="320" fill="#efebe2"/>
+    <rect x="98" y="87" width="44" height="30" fill="#e6e1d6"/><rect x="178" y="203" width="44" height="44" fill="#e6e1d6"/><rect x="28" y="123" width="44" height="34" fill="#e8e3d8"/>
+    <path d="M-5 302 C60 286 120 318 200 306 S295 290 330 302" stroke="#8fc3ec" stroke-width="18" fill="none"/>
+    <path d="M-5 302 C60 286 120 318 200 306 S295 290 330 302" stroke="#a9d3f3" stroke-width="12" fill="none"/>
+    <rect x="29" y="45" width="62" height="36" rx="4" fill="#bfe0a8" stroke="#9fcb86"/>${trees([[40, 55], [52, 70], [66, 58], [80, 72], [74, 50]])}
+    <rect x="249" y="87" width="42" height="29" rx="4" fill="#bfe0a8" stroke="#9fcb86"/>${trees([[258, 96], [272, 108], [282, 94]])}
+    <path d="M150 45 H220 V76 Q190 70 150 78 Z" fill="#cfe7bd" stroke="#a9d08f"/>${trees([[165, 58], [195, 54], [208, 66]])}
+    ${out}${fill}
+    <path d="${av}" stroke="#e3a43a" stroke-width="12" fill="none"/><path d="${av}" stroke="#f9d977" stroke-width="8" fill="none"/>
+    ${round(145, 40)}${round(225, 250)}${round(295, 37)}
+    ${lab(5, 36, 'Calle Mayor')}${lab(100, 82, 'C/ del Olmo')}${lab(250, 78, 'Ronda Sur', -5)}${lab(253, 246, 'Paseo Norte')}${lab(150, 232, 'Av. del Puerto', -24, '#9b6a12', 8)}
+    ${lab(44, 66, 'Parque', 0, '#4b7a2a')}${lab(168, 70, 'Jardín', 0, '#4b7a2a')}${lab(10, 314, 'Río', 0, '#3a6c9c')}${lab(141, 318, 'C/ Luna', -90)}${lab(299, 115, 'C/ Sol', -90)}
+    ${poi(205, 100, '#e0453a', '<path d="M-1.4 -4 H1.4 V-1.4 H4 V1.4 H1.4 V4 H-1.4 V1.4 H-4 V-1.4 H-1.4Z" fill="#fff"/>')}
+    ${poi(52, 228, '#3a7fd6', '<path d="M-4 1 L0 -3 L4 1 V4 H-4Z" fill="#fff"/>')}
+    ${poi(272, 272, '#7a4bd0', '<text x="0" y="3.5" font-size="9" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#fff">M</text>')}
     ${inner}</svg>`;
 }
 function mapPuzzle(el, area) {
-  const N = 4, T = 80;
+  const N = 3, T = 100, B = N * N - 1;
   let board = store.get('mapaBoard', null);
-  if (!board || board.length !== 16) {
-    board = [...Array(16).keys()]; let blank = 15, prev = -1;
-    for (let k = 0; k < 220; k++) {
+  if (!board || board.length !== N * N) {
+    board = [...Array(N * N).keys()]; let blank = B, prev = -1;
+    for (let k = 0; k < 160; k++) {
       const r = Math.floor(blank / N), c = blank % N, opts = [];
       if (r > 0) opts.push(blank - N); if (r < N - 1) opts.push(blank + N); if (c > 0) opts.push(blank - 1); if (c < N - 1) opts.push(blank + 1);
       const ch = opts.filter(o => o !== prev); const nxt = ch[Math.floor(Math.random() * ch.length)];
       [board[blank], board[nxt]] = [board[nxt], board[blank]]; prev = blank; blank = nxt;
     }
-    if (board.every((t, i) => t === i)) [board[0], board[1], board[4], board[5]] = [board[4], board[0], board[5], board[1]];
+    if (board.slice(0, 6).every((t, i) => t === i)) [board[0], board[1], board[3], board[4]] = [board[3], board[0], board[4], board[1]];
     store.set('mapaBoard', board);
   }
   const img = svgURI(mapBaseSVG()).replace(/"/g, "'");
   const wrap = h(`<div class="mpz"></div>`); area.append(wrap);
   const tiles = {};
-  for (let t = 0; t < 15; t++) {
+  for (let t = 0; t < B; t++) {
     const d = h(`<div class="mt" style="background-image:${img};background-position:${-(t % N) * T}px ${-Math.floor(t / N) * T}px"></div>`);
     d.dataset.t = t; wrap.append(d); tiles[t] = d;
   }
-  const place = () => board.forEach((t, i) => { if (t !== 15) tiles[t].style.transform = `translate(${(i % N) * T}px,${Math.floor(i / N) * T}px)`; });
+  const place = () => board.forEach((t, i) => { if (t !== B) tiles[t].style.transform = `translate(${(i % N) * T}px,${Math.floor(i / N) * T}px)`; });
   place();
   let done = false;
   wrap.addEventListener('click', e => {
     const d = e.target.closest('.mt'); if (!d || done) return;
-    const i = board.indexOf(+d.dataset.t), blank = board.indexOf(15);
+    const i = board.indexOf(+d.dataset.t), blank = board.indexOf(B);
     const ri = Math.floor(i / N), ci = i % N, rb = Math.floor(blank / N), cb = blank % N;
     if (Math.abs(ri - rb) + Math.abs(ci - cb) !== 1) return;
     [board[i], board[blank]] = [board[blank], board[i]]; store.set('mapaBoard', board); click(1800, .015, .04); place();
     if (board.every((t, k) => t === k)) {
       done = true; store.set('mapaOk', true);
-      const last = h(`<div class="mt" style="background-image:${img};background-position:-240px -240px;transform:translate(240px,240px);opacity:0;transition:opacity .5s"></div>`);
+      const last = h(`<div class="mt" style="background-image:${img};background-position:${-(B % N) * T}px ${-Math.floor(B / N) * T}px;transform:translate(${(B % N) * T}px,${Math.floor(B / N) * T}px);opacity:0;transition:opacity .5s"></div>`);
       wrap.append(last); requestAnimationFrame(() => last.style.opacity = 1);
       setTimeout(() => { wrap.remove(); mapRoute(area, true); }, 900);
     }
@@ -2053,7 +2071,7 @@ function mapPuzzle(el, area) {
 }
 function mapRoute(area, animate) {
   const code = mapCode();
-  const paths = [...code].map((dg, i) => `<path class="mroute" d="${digitPath(+dg, DIG_X[i], DIG_Y)}" stroke="#e0261a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
+  const paths = [...code].map((dg, i) => `<path class="mroute" d="${digitPath(+dg, DIG_X[i], DIG_Y)}" stroke="#e0261a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
   const pin = `<g class="mpin" transform="translate(${DIG_X[0]} ${DIG_Y})"><ellipse cx="0" cy="2" rx="5" ry="2" fill="#000" opacity=".25"/><path d="M0 0 L-1 -14" stroke="#777" stroke-width="1.5"/><circle cx="-1" cy="-17" r="5.5" fill="#e0261a" stroke="#8e0d06"/><circle cx="-2.5" cy="-18.5" r="1.6" fill="#fff" opacity=".8"/></g>`;
   const box = h(`<div class="mpz">${mapBaseSVG(paths + pin)}</div>`);
   area.append(box);
