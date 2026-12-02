@@ -1463,17 +1463,17 @@ APPS.calendario = {
     function startGame() {
       stopGame();
       game = { seq: [], step: 0, busy: true, timers: [] };
-      status('Mira bien…');
+      status('');
       game.timers.push(setTimeout(nextRound, 900));
     }
     function nextRound() {
       if (!game) return;
       let d; do { d = 1 + Math.floor(Math.random() * 30); } while (d === game.seq[game.seq.length - 1]);
       game.seq.push(d); game.step = 0; game.busy = true;
-      status(`Ronda ${game.seq.length} de ${ROUNDS}`);
+      status(`${game.seq.length}/${ROUNDS}`);
       const gap = Math.max(380, 640 - game.seq.length * 30);
       game.seq.forEach((x, i) => game.timers.push(setTimeout(() => flash(x, gap - 120), 600 + i * gap)));
-      game.timers.push(setTimeout(() => { if (game) { game.busy = false; status(`Ronda ${game.seq.length} de ${ROUNDS} · tu turno`); } }, 600 + game.seq.length * gap));
+      game.timers.push(setTimeout(() => { if (game) { game.busy = false; status(`${game.seq.length}/${ROUNDS}`); } }, 600 + game.seq.length * gap));
     }
     function press(d) {
       if (!game || game.busy) return;
@@ -1481,7 +1481,7 @@ APPS.calendario = {
       if (d !== game.seq[game.step]) {
         game.busy = true; click(110, .35, .08);
         const g = box.querySelector('.calgrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
-        status('Fallo. Vuelve a empezar.');
+        status('');
         game.timers.push(setTimeout(startGame, 1400));
         return;
       }
@@ -1489,7 +1489,7 @@ APPS.calendario = {
       if (game.step === game.seq.length) {
         game.busy = true;
         if (game.seq.length === ROUNDS) game.timers.push(setTimeout(win, 600));
-        else { status('¡Bien!'); game.timers.push(setTimeout(nextRound, 800)); }
+        else game.timers.push(setTimeout(nextRound, 800));
       }
     }
     function win() {
