@@ -349,6 +349,16 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .radio .rtune:active{filter:brightness(.85)}
 .radio .rled{position:absolute;right:16px;top:14px;width:10px;height:10px;border-radius:50%;background:#7a4a0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 .radio .rled.on{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}
+.sbox{position:absolute;inset:0;perspective:900px;background:#111}
+.sinside{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#2a2d32,#0c0d0f 70%);box-shadow:inset 0 0 40px #000}
+.schrono{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 18px;border-radius:10px;background:linear-gradient(#1a1b1e,#060607);box-shadow:0 0 0 2px #3a3d42,0 8px 24px rgba(0,0,0,.8)}
+.schrono .sclab{font:bold 11px Helvetica,Arial;letter-spacing:3px;color:#7a2a24}
+.schrono .sctime{font:bold 34px "Courier New",ui-monospace,monospace;color:#ff3b2f;text-shadow:0 0 10px rgba(255,59,47,.6);font-variant-numeric:tabular-nums}
+.schrono.stop .sctime{animation:blink 1s steps(2) 3}
+@keyframes blink{50%{opacity:.25}}
+.sbox .safe{transform-origin:left center;transition:transform 3s cubic-bezier(.45,0,.2,1);backface-visibility:hidden;box-shadow:inset -6px 0 10px rgba(0,0,0,.4)}
+.sbox .safe.open{transform:rotateY(-104deg)}
+.sbox .safe.instant{transition:none}
 .safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
 .safe .slights{display:flex;gap:22px;padding:8px 18px;border-radius:20px;background:linear-gradient(#22252a,#15171a);box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
 .safe .sl{width:16px;height:16px;border-radius:50%;background:#4a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
@@ -1033,7 +1043,33 @@ function checkCode() {
   if (m) { lockUntil = Date.now() + m * 60000; store.set('lockUntil', lockUntil); setTimeout(updateDisabled, 450); }
 }
 
+/* ---------- Tiempo de juego ----------
+   Empieza la primera vez que se desbloquea el móvil. Solo cuenta mientras el juego
+   está abierto y visible: cada segundo suma lo que ha pasado, pero si el hueco es de
+   más de 2,5 s (la app estaba en segundo plano o congelada) no lo cuenta. Se guarda
+   cada segundo y se para al abrir la tercera cerradura de la Caja Fuerte. */
+const PLAY = { total: store.get('jugado', 0), last: 0 };
+const playRunning = () => store.get('jugando', false) && !store.get('tiempoFinal', 0);
+function playTick() {
+  const now = Date.now();
+  if (!playRunning() || document.hidden) { PLAY.last = 0; return; }
+  if (PLAY.last) { const d = now - PLAY.last; if (d > 0 && d < 2500) { PLAY.total += d; store.set('jugado', PLAY.total); } }
+  PLAY.last = now;
+}
+setInterval(playTick, 1000);
+document.addEventListener('visibilitychange', () => { PLAY.last = 0; });
+function finishPlay() {
+  let f = store.get('tiempoFinal', 0);
+  if (!f) { playTick(); f = Math.max(PLAY.total, 1); store.set('tiempoFinal', f); }
+  return f;
+}
+function fmtPlay(ms) {
+  const t = Math.floor(ms / 100), d = t % 10, sec = Math.floor(t / 10) % 60, m = Math.floor(t / 600) % 60, hh = Math.floor(t / 36000);
+  return `${hh}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')},${d}`;
+}
+
 function unlock() {
+  if (!store.get('jugando', false)) { store.set('jugando', true); PLAY.last = Date.now(); }
   state.locked = false;
   hidePass();
   const lock = $('#lock');
@@ -2392,7 +2428,7 @@ APPS.caja = {
   bar: 'black',
   build(el) {
     let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), tecOk = store.get('cajaTeclado', false), seq = [], busy = false;
-    el.innerHTML = `<div class="safe">
+    el.innerHTML = `<div class="sbox"><div class="sinside"><div class="schrono"><span class="sclab">TIEMPO</span><span class="sctime">0:00:00,0</span></div></div><div class="safe">
       <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl ${tecOk ? 'on' : ''}" data-l="2"></span></div>
       <div class="sdrow">
         <button class="sarrow" data-dir="-1" aria-label="Girar a la izquierda" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button>
@@ -2402,7 +2438,7 @@ APPS.caja = {
       </div>
       <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"><svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="9" cy="18" rx="4.2" ry="3.1" transform="rotate(-20 9 18)"/><rect x="12" y="4" width="1.8" height="14"/><path d="M13.8 4c1 3 6 4 4.6 9.5C18 10 16 8.5 13.8 8.5z"/></svg></button>`).join('')}</div>
       <div class="spadw ${tecOk ? 'done' : ''}"><div class="sboxes">${[0, 1, 2, 3].map(() => '<span></span>').join('')}</div><div class="spad">${['1','2','3','4','5','6','7','8','9','C','0','del'].map(k => `<button data-p="${k}" ${tecOk ? 'disabled' : ''}>${k === 'del' ? '<svg viewBox="0 0 34 22" width="22" height="14"><path d="M10 1h22v20H10L1 11z" fill="none" stroke="#2a2d31" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 6l10 10M26 6L16 16" stroke="#2a2d31" stroke-width="2.6"/></svg>' : k}</button>`).join('')}</div></div>
-    </div>`;
+    </div></div>`;
     const keys = $$('.sk', el);
     /* Dial: la flecha izquierda gira la aguja en sentido contrario a las agujas del reloj
        (números bajando) y la derecha en el sentido de las agujas (números subiendo).
@@ -2436,7 +2472,7 @@ APPS.caja = {
         if (hashCode('dial:' + all.join('')) === CONFIG.dialHash) {
           dialOk = true; store.set('cajaDial', true); dial.classList.add('done');
           handle.disabled = true; $$('.sarrow', el).forEach(b => b.disabled = true);
-          $('[data-l="0"]', el).classList.add('on'); click(300, .15, .1); setTimeout(() => click(1568, .25, .05), 150);
+          $('[data-l="0"]', el).classList.add('on'); click(300, .15, .1); setTimeout(() => click(1568, .25, .05), 150); el._checkAll && el._checkAll();
         } else {
           click(110, .35, .08); dial.classList.remove('shake'); void dial.offsetWidth; dial.classList.add('shake');
           // Al fallar, la aguja vuelve al 0 para empezar de nuevo
@@ -2458,7 +2494,7 @@ APPS.caja = {
         if (code.length === 4) setTimeout(() => {
           if (hashCode('teclado:' + code) === CONFIG.tecHash) {
             tecOk = true; store.set('cajaTeclado', true); wrap.classList.add('done'); $$('.spad button', el).forEach(x => x.disabled = true);
-            $('[data-l="2"]', el).classList.add('on'); [0, 90, 180].forEach((d, i) => setTimeout(() => click([1568, 2093, 2637][i], .25, .05), d));
+            $('[data-l="2"]', el).classList.add('on'); [0, 90, 180].forEach((d, i) => setTimeout(() => click([1568, 2093, 2637][i], .25, .05), d)); el._checkAll && el._checkAll();
           } else {
             wrap.classList.add('bad'); click(110, .35, .08);
             setTimeout(() => { wrap.classList.remove('bad'); code = ''; paint(); }, 800);
@@ -2483,8 +2519,30 @@ APPS.caja = {
           keys.forEach(k => k.classList.add('bad')); click(110, .35, .08);
           setTimeout(() => { keys.forEach(k => k.classList.remove('bad')); busy = false; }, 800);
         }
+        checkAll();
       }, 300);
     });
+    /* Con las tres cerraduras abiertas, la puerta gira y dentro hay un cronómetro con
+       el tiempo de juego: corre durante la apertura y se para al abrirse del todo. */
+    const door = $('.safe', el), tEl = $('.sctime', el);
+    function checkAll() {
+      if (!(dialOk && notasOk && tecOk) || door.classList.contains('open')) return;
+      const fin = finishPlay();
+      setTimeout(() => {
+        click(220, .2, .1); setTimeout(() => click(160, .35, .08), 180);
+        door.classList.add('open');
+        const DUR = 3000, t0 = performance.now();
+        const run = now => {
+          const k = Math.min(1, (now - t0) / DUR);
+          tEl.textContent = fmtPlay(Math.max(0, fin - DUR + k * DUR));
+          if (k < 1) requestAnimationFrame(run);
+          else { tEl.textContent = fmtPlay(fin); $('.schrono', el).classList.add('stop'); [0, 120, 240].forEach((d, i) => setTimeout(() => click([1318, 1760, 2637][i], .3, .05), d)); }
+        };
+        requestAnimationFrame(run);
+      }, 900);
+    }
+    el._checkAll = checkAll;
+    if (dialOk && notasOk && tecOk) { door.classList.add('open', 'instant'); tEl.textContent = fmtPlay(finishPlay()); $('.schrono', el).classList.add('stop'); }
   }
 };
 
