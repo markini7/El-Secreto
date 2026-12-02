@@ -363,6 +363,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safe .sdial{border-radius:50%}
 .safe .sdial.done{filter:drop-shadow(0 0 6px #4cd964)}
 .safe .sdial.shake{animation:shake .45s}
+.safe .sdrot{transition:transform .25s ease}
 .safe .shandle{width:84px;height:32px;border-radius:16px;font-size:14px;font-weight:bold;color:#2a2d31;background:linear-gradient(#f2f3f5,#9da1a8);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31}
 .safe .shandle:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31}
 .safe .shandle:disabled{opacity:.5}
@@ -2305,6 +2306,8 @@ APPS.caja = {
           $('[data-l="0"]', el).classList.add('on'); click(300, .15, .1); setTimeout(() => click(1568, .25, .05), 150);
         } else {
           click(110, .35, .08); dial.classList.remove('shake'); void dial.offsetWidth; dial.classList.add('shake');
+          // Al fallar, la aguja vuelve al 0 para empezar de nuevo
+          setTimeout(() => { pos = 0; paint(); }, 450);
         }
       };
       paint();
