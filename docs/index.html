@@ -349,7 +349,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .radio .rtune:active{filter:brightness(.85)}
 .radio .rled{position:absolute;right:16px;top:14px;width:10px;height:10px;border-radius:50%;background:#7a4a0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 .radio .rled.on{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}
-.safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
+.safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
 .safe .slights{display:flex;gap:22px;padding:8px 18px;border-radius:20px;background:linear-gradient(#22252a,#15171a);box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
 .safe .sl{width:16px;height:16px;border-radius:50%;background:#4a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
 .safe .sl.on{background:#4cd964;box-shadow:0 0 10px #4cd964}
@@ -376,7 +376,16 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safe .sk.press{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31;background:linear-gradient(#ffffff,#d5d8dc)}
 .safe .sk.ok{background:linear-gradient(#a8f29b,#4cd964 55%,#2fb84a)}
 .safe .sk.bad{background:linear-gradient(#ff9a8f,#ff3b2f 55%,#d0261d)}
-.safe .spad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.safe .spadw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:linear-gradient(#202327,#141619);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
+.safe .sboxes{display:flex;gap:6px}
+.safe .sboxes span{width:34px;height:28px;border-radius:4px;background:linear-gradient(#cfe0c8,#e9f2e4);box-shadow:inset 0 2px 3px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:bold 19px "Courier New",ui-monospace,monospace;color:#1c2a17;transition:background .15s}
+.safe .spadw.done .sboxes span{background:linear-gradient(#a8f29b,#4cd964)}
+.safe .spadw.bad .sboxes span{background:linear-gradient(#ff9a8f,#ff3b2f);color:#fff}
+.safe .spadw.bad .sboxes{animation:shake .45s}
+.safe .spad{display:grid;grid-template-columns:repeat(3,52px);gap:5px}
+.safe .spad button{height:25px;border-radius:5px;background:linear-gradient(#f2f3f5,#a9adb3);box-shadow:inset 0 0 0 1px #4a4e54,0 2px 0 #2a2d31;font-weight:bold;font-size:15px;color:#2a2d31;display:flex;align-items:center;justify-content:center}
+.safe .spad button:active{transform:translateY(1px);box-shadow:inset 0 0 0 1px #4a4e54}
+.safe .spad button:disabled{opacity:.5}
 .safe .spad>span:not(.sdtag){height:27px;border-radius:5px;background:linear-gradient(#e9ebee,#a9adb3);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#2a2d31}
 .radio .rgrill{flex:1;border-radius:10px;background:radial-gradient(circle,#0d0907 1.6px,transparent 1.8px) 0 0/9px 9px,linear-gradient(#2c2018,#18110c);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
 .safari .pg.web{padding:0;text-align:left;color:#222;background:#f2f4f7;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -488,6 +497,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Código del teclado de la Caja Fuerte (solo su huella)
+  tecHash: '119ya35h9zm',
   // Código que dibuja la ruta de Mapas (cifrado)
   mapEnc: '59594254',
   // Temporizador de 2:47 y combinación del dial (cifrada / huellas)
@@ -2376,9 +2387,9 @@ APPS.oye = {
 APPS.caja = {
   bar: 'black',
   build(el) {
-    let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), seq = [], busy = false;
+    let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), tecOk = store.get('cajaTeclado', false), seq = [], busy = false;
     el.innerHTML = `<div class="safe">
-      <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
+      <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl ${tecOk ? 'on' : ''}" data-l="2"></span></div>
       <div class="sdrow">
         <button class="sarrow" data-dir="-1" aria-label="Girar a la izquierda" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button>
         <div class="sdcol"><div class="sdial ${dialOk ? 'done' : ''}"><svg viewBox="0 0 120 120" width="104" height="104"><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs>${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 4 ? 4 : 7}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text class="sdn" data-n="${n}" x="${60 + 42 * Math.sin(a)}" y="${65 - 42 * Math.cos(a)}" font-size="14" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t; })()}<g class="sdrot"><path d="M57.5 60 L60 24 L62.5 60z" fill="#ff3b2f"/></g><circle cx="60" cy="60" r="18" fill="#3b3f45" stroke="#1d1f22"/><text class="sdcur" x="60" y="67" font-size="20" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#fff">0</text></svg></div>
@@ -2386,7 +2397,7 @@ APPS.caja = {
         <button class="sarrow" data-dir="1" aria-label="Girar a la derecha" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button>
       </div>
       <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"><svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="9" cy="18" rx="4.2" ry="3.1" transform="rotate(-20 9 18)"/><rect x="12" y="4" width="1.8" height="14"/><path d="M13.8 4c1 3 6 4 4.6 9.5C18 10 16 8.5 13.8 8.5z"/></svg></button>`).join('')}</div>
-      <div class="spad off">${['1','2','3','4','5','6','7','8','9','','0',''].map(k => `<span>${k}</span>`).join('')}<span class="sdtag">Por hacer</span></div>
+      <div class="spadw ${tecOk ? 'done' : ''}"><div class="sboxes">${[0, 1, 2, 3].map(() => '<span></span>').join('')}</div><div class="spad">${['1','2','3','4','5','6','7','8','9','C','0','del'].map(k => `<button data-p="${k}" ${tecOk ? 'disabled' : ''}>${k === 'del' ? '<svg viewBox="0 0 34 22" width="22" height="14"><path d="M10 1h22v20H10L1 11z" fill="none" stroke="#2a2d31" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 6l10 10M26 6L16 16" stroke="#2a2d31" stroke-width="2.6"/></svg>' : k}</button>`).join('')}</div></div>
     </div>`;
     const keys = $$('.sk', el);
     /* Dial: la flecha izquierda gira la aguja en sentido contrario a las agujas del reloj
@@ -2428,6 +2439,28 @@ APPS.caja = {
           setTimeout(() => { pos = 0; paint(); }, 450);
         }
       };
+      paint();
+    })();
+    /* Teclado: cuatro números. Al meter el cuarto se comprueba solo. */
+    (() => {
+      const wrap = $('.spadw', el), boxes = $$('.sboxes span', el);
+      let code = tecOk ? '••••' : '';
+      const paint = () => boxes.forEach((b, i) => b.textContent = tecOk ? '' : (code[i] || ''));
+      $('.spad', el).addEventListener('click', e => {
+        const b = e.target.closest('[data-p]'); if (!b || tecOk || wrap.classList.contains('bad')) return;
+        const k = b.dataset.p; click(1500, .03, .05);
+        if (k === 'C') code = ''; else if (k === 'del') code = code.slice(0, -1); else if (code.length < 4) code += k;
+        paint();
+        if (code.length === 4) setTimeout(() => {
+          if (hashCode('teclado:' + code) === CONFIG.tecHash) {
+            tecOk = true; store.set('cajaTeclado', true); wrap.classList.add('done'); $$('.spad button', el).forEach(x => x.disabled = true);
+            $('[data-l="2"]', el).classList.add('on'); [0, 90, 180].forEach((d, i) => setTimeout(() => click([1568, 2093, 2637][i], .25, .05), d));
+          } else {
+            wrap.classList.add('bad'); click(110, .35, .08);
+            setTimeout(() => { wrap.classList.remove('bad'); code = ''; paint(); }, 800);
+          }
+        }, 200);
+      });
       paint();
     })();
     $('.skeys', el).addEventListener('click', e => {
