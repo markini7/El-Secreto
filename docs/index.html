@@ -63,6 +63,10 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 #sCenter{position:absolute;left:0;right:0;top:0;height:20px;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #sRight{display:flex;align-items:center;gap:3px}
 #status #sPlane{display:none}
+#status #sWifi{display:none;order:2}
+#screen.wifi #status #sWifi{display:block}
+#status #sCarrier{order:1}
+#status #sPlane{order:1}
 #screen.airplane #status #sPlane{display:block}
 #screen.airplane #sBars,#screen.airplane #sCarrier{display:none}
 #status #sLock{display:none}
@@ -219,6 +223,13 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .calc{background:#1b1b1b;height:100%;display:flex;flex-direction:column}
 .calc .disp{height:92px;margin:0;background:linear-gradient(#c6ccd2,#e9edf0 40%,#d9dee3);border-bottom:2px solid #000;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 14px 8px;font-size:54px;color:#222;font-weight:bold;text-shadow:0 1px 0 #fff;position:relative;overflow:hidden}
 .calc .disp .m{position:absolute;left:10px;top:8px;font-size:14px;color:#555}
+.calc .disp .tg{position:absolute;right:12px;top:6px;font-size:18px;color:#444}
+.calc .disp.ok{background:linear-gradient(#bfe8b4,#e4f7de 40%,#cdeec3)}
+.calc .disp.shake{animation:shake .45s}
+.wboxes .pbox{width:48px;height:46px}
+.wboxes.shake{animation:shake .45s}
+.ck.off{opacity:.25;pointer-events:none}
+.ck.lit{box-shadow:0 0 0 2px #fff,inset 0 0 0 1px rgba(0,0,0,.6)}
 .calc .keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr);gap:7px;padding:9px}
 .ck{border-radius:8px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 -1px 0 #000;box-shadow:0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(0,0,0,.6);
   background:linear-gradient(#7a7a7a,#545454 50%,#464646 51%,#4f4f4f)}
@@ -353,6 +364,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
         <div id="sLeft">
           <button id="sBack" aria-label="Volver al inicio">Inicio</button>
           <svg id="sBars" width="20" height="11" viewBox="0 0 20 11"><rect x="0" y="8" width="3" height="3"/><rect x="4" y="6" width="3" height="5"/><rect x="8" y="4" width="3" height="7"/><rect x="12" y="2" width="3" height="9"/><rect x="16" y="0" width="3" height="11"/></svg>
+          <svg id="sWifi" width="15" height="11" viewBox="0 0 18 14"><path d="M6 9.4a3 3 0 0 1 6 0M3 7.7a6 6 0 0 1 12 0M0 6a9 9 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="12" r="1.6"/></svg>
           <span id="sCarrier">ES Móvil</span>
           <svg id="sPlane" width="16" height="12" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
         </div>
@@ -399,6 +411,9 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Número de la Calculadora (cifrado) y huella de la red Wi-Fi con su contraseña
+  calcEnc: '5a57545e41',
+  wifiHash: '12gbyoangeo',
   // Palabra del juego de memoria (cifrada con la fecha) y su huella para el SMS
   wordEnc: '7e657e757f',
   wordHash: '120mh7klsox',
@@ -1116,8 +1131,17 @@ const SICONS = {
 const APPS = {};
 
 /* ---------- Ajustes ---------- */
-const settings = { airplane: store.get('airplane', true), wifi: false, bright: store.get('bright', 0.85) };
+const settings = { airplane: store.get('airplane', true), wifi: store.get('wifi', false), wifiNet: store.get('wifiNet', ''), bright: store.get('bright', 0.85) };
+// Redes Wi-Fi de los vecinos: [nombre, rayitas de cobertura]. Todas piden una contraseña de 5 cifras.
+const WIFI_NETS = [['WLAN_4F2C', 3], ['Casa_Perez', 2], ['INVITADOS', 1], ['EAGLE', 3], ['iPhone de Sara', 2], ['Familia Ruiz', 1], ['WiFi_3B9A', 2], ['Despacho', 1]];
+const LOCK_ICON = '<svg width="11" height="14" viewBox="0 0 10 13" style="margin:0 8px;flex-shrink:0" fill="#444"><path d="M2 5.5V4a3 3 0 0 1 6 0v1.5h1v7H1v-7zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>';
+function wifiIcon(bars, fill = '#3c6bc0') {
+  const arc = (r, on) => `<path d="M${9 - r} ${12 - r * .55}a${r} ${r} 0 0 1 ${r * 2} 0" fill="none" stroke="${on ? fill : '#c3c7cd'}" stroke-width="2"/>`;
+  return `<svg width="18" height="14" viewBox="0 0 18 14" style="flex-shrink:0">${arc(3, bars >= 1)}${arc(6, bars >= 2)}${arc(9, bars >= 3)}<circle cx="9" cy="12" r="1.4" fill="${fill}"/></svg>`;
+}
+function applyWifi() { screenEl.classList.toggle('wifi', !!(settings.wifi && settings.wifiNet)); }
 screenEl.classList.toggle('airplane', settings.airplane);
+applyWifi();
 function applyBright() { $('#dim').style.opacity = (1 - settings.bright) * 0.75; }
 applyBright();
 
@@ -1129,7 +1153,7 @@ APPS.ajustes = {
       return groupedEl([
         { rows: [
           { icon: SICONS.plane, label: 'Modo avión', toggle: { get: () => settings.airplane, set: v => { settings.airplane = v; store.set('airplane', v); screenEl.classList.toggle('airplane', v); } } },
-          { icon: SICONS.wifi, label: 'Wi-Fi', value: settings.wifi ? 'Sin red' : 'Desactivado', onClick: wifiPage },
+          { icon: SICONS.wifi, label: 'Wi-Fi', value: !settings.wifi ? 'Desactivado' : settings.wifiNet ? escapeHTML(settings.wifiNet) : 'No conectado', onClick: wifiPage },
         ] },
         { rows: [
           { icon: SICONS.usage, label: 'Uso', onClick: detail('Uso', [{ rows: [{ label: 'Tiempo de uso', value: '2 h, 41 min' }, { label: 'En espera', value: '3 días, 4 h' }] }, { head: 'Red de telefonía móvil', rows: [{ label: 'Enviados', value: '1,2 MB' }, { label: 'Recibidos', value: '8,9 MB' }] }]) },
@@ -1148,12 +1172,51 @@ APPS.ajustes = {
       ]);
     }
     function wifiPage() {
-      const el = groupedEl([{ rows: [{ label: 'Wi-Fi', toggle: { get: () => settings.wifi, set: v => { settings.wifi = v; draw(); } } }] }]);
-      const extra = h('<div></div>'); el.append(extra);
+      const el = h('<div></div>');
+      const top = groupedEl([{ rows: [{ label: 'Wi-Fi', toggle: { get: () => settings.wifi, set: v => { settings.wifi = v; store.set('wifi', v); if (!v) { settings.wifiNet = ''; store.set('wifiNet', ''); } applyWifi(); draw(); } } }] }]);
+      el.append(top);
+      const extra = h('<div class="grouped" style="padding-top:0"></div>'); el.append(extra);
       function draw() {
         extra.innerHTML = '';
-        if (settings.wifi) extra.append(groupedEl([{ head: 'Elige una red...', rows: [{ label: '<span style="color:#888;font-weight:normal">Buscando redes…</span>' }], foot: 'No se han encontrado redes.' }]).firstChild.parentNode);
-        extra.querySelectorAll('.grouped').forEach(g => g.style.padding = '0');
+        if (!settings.wifi) return;
+        extra.append(h('<div class="ghead">Elige una red...</div>'));
+        const box = h('<div class="group"></div>');
+        WIFI_NETS.forEach(([name, bars]) => {
+          const on = settings.wifiNet === name;
+          const row = h(`<div class="row tap" style="font-weight:${on ? 'bold' : 'normal'};${on ? 'color:#385487' : ''}"><span style="width:18px;color:#385487;font-size:18px">${on ? '✓' : ''}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHTML(name)}</span>${LOCK_ICON}${wifiIcon(bars)}</div>`);
+          row.onclick = () => { if (!on) { click(1400, .02, .03); joinPage(name); } };
+          box.append(row);
+        });
+        extra.append(box);
+        extra.append(h('<div class="gfoot">Se accederá automáticamente a las redes conocidas.</div>'));
+      }
+      function joinPage(name) {
+        let code = '';
+        const page = h(`<div class="grouped" style="text-align:center">
+          <div style="font-size:15px;color:#4c566c;text-shadow:0 1px 0 #fff;padding:8px 20px 14px">Introduce la contraseña de "${escapeHTML(name)}"</div>
+          <div class="wboxes" style="display:flex;justify-content:center;gap:10px">${'<div class="pbox"></div>'.repeat(5)}</div>
+          <div class="wmsg" style="height:22px;margin-top:10px;font-size:14px;font-weight:bold;color:#c0392b"></div>
+          <div class="dial" style="position:relative;inset:auto;height:216px;margin-top:6px;background:none"><div class="pad" style="height:216px">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k => k === '' ? '<div class="dk" style="background:linear-gradient(#c9cdd3,#b3b8bf)"></div>' : `<button class="dk ${k === 'del' ? 'gray' : ''}" data-w="${k}">${k === 'del' ? DEL_ICON : `<b>${k}</b>`}</button>`).join('')}</div></div>
+        </div>`);
+        const boxes = $$('.pbox', page), msg = $('.wmsg', page), bx = $('.wboxes', page);
+        const paintB = () => boxes.forEach((b, i) => b.classList.toggle('f', i < code.length));
+        page.addEventListener('click', e => {
+          const k = e.target.closest('[data-w]')?.dataset.w; if (!k) return;
+          click(1500, .03);
+          if (k === 'del') { code = code.slice(0, -1); paintB(); return; }
+          if (code.length >= 5) return;
+          code += k; paintB(); msg.textContent = '';
+          if (code.length === 5) setTimeout(() => {
+            if (hashCode(name + ':' + code) === CONFIG.wifiHash) {
+              settings.wifiNet = name; store.set('wifiNet', name); applyWifi(); click(1100, .08, .05);
+              nav.pop(); draw();
+            } else {
+              bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
+              msg.textContent = 'Contraseña incorrecta'; code = ''; setTimeout(paintB, 250);
+            }
+          }, 200);
+        });
+        nav.push({ title: 'Contraseña', el: page });
       }
       draw();
       nav.push({ title: 'Wi-Fi', el, onPop: refresh });
@@ -1195,7 +1258,7 @@ APPS.ajustes = {
 APPS.calculadora = {
   bar: 'black',
   build(el) {
-    el.innerHTML = `<div class="calc"><div class="disp"><span class="m"></span><span class="v">0</span></div><div class="keys">
+    el.innerHTML = `<div class="calc"><div class="disp"><span class="m"></span><span class="tg"></span><span class="v">0</span></div><div class="keys">
       <button class="ck m" data-k="mc">mc</button><button class="ck m" data-k="m+">m+</button><button class="ck m" data-k="m-">m−</button><button class="ck m" data-k="mr">mr</button>
       <button class="ck op" data-k="C">C</button><button class="ck op" data-k="neg">±</button><button class="ck op" data-k="/">÷</button><button class="ck op" data-k="*">×</button>
       <button class="ck" data-k="7">7</button><button class="ck" data-k="8">8</button><button class="ck" data-k="9">9</button><button class="ck op" data-k="-">−</button>
@@ -1203,36 +1266,96 @@ APPS.calculadora = {
       <button class="ck" data-k="1">1</button><button class="ck" data-k="2">2</button><button class="ck" data-k="3">3</button><button class="ck eq" data-k="=">=</button>
       <button class="ck zero" data-k="0">0</button><button class="ck" data-k=".">,</button></div></div>`;
     let disp = '0', acc = null, op = null, fresh = true, mem = 0;
-    const v = $('.v', el), m = $('.m', el);
+    const v = $('.v', el), m = $('.m', el), tg = $('.tg', el), dispEl = $('.disp', el);
     const fmt = n => {
       if (!isFinite(n)) return 'Error';
       let s = String(+n.toPrecision(9));
       if (s.replace(/[-.]/g, '').length > 9) s = n.toExponential(4);
       return s;
     };
-    const show = () => {
-      v.textContent = disp.replace('.', ',');
-      v.parentElement.style.fontSize = disp.length > 8 ? '40px' : '54px';
-      m.textContent = mem ? 'm' : '';
-      $$('.ck.op', el).forEach(b => b.classList.toggle('on', fresh && op === b.dataset.k));
-    };
     const calc = (a, b, o) => o === '+' ? a + b : o === '-' ? a - b : o === '*' ? a * b : b === 0 ? NaN : a / b;
+
+    /* ---- Minijuego "llega al número" ----
+       Al abrir, la "m" de memoria está encendida. Al pulsar mr empiezan 5 rondas: hay que
+       llegar al número objetivo con las cifras encendidas, cada una una vez, y después de
+       cada cifra hay que poner una operación (no se pueden juntar cifras). La calculadora
+       opera en orden, como la real. Al terminar, la memoria guarda el número de 5 cifras. */
+    const ROUNDS = [[[2, 4, 5], 18], [[3, 6, 7], 39], [[2, 5, 8, 9], 71], [[3, 4, 6, 8], 76], [[2, 3, 5, 7, 9], 134]];
+    let solved = store.get('calc', false), game = null;
+    const secret = () => { const k = 'memoria', e = CONFIG.calcEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
+    function startRound(r) {
+      game = { r, used: new Set(), acc: null, op: null, cur: null };
+      disp = '0'; paint();
+    }
+    function paintGame() {
+      const [digits, target] = ROUNDS[game.r];
+      m.textContent = (game.r + 1) + '/' + ROUNDS.length;
+      tg.textContent = '→ ' + target;
+      v.textContent = game.cur != null ? game.cur : game.acc != null ? fmt(game.acc).replace('.', ',') : '0';
+      $$('.ck', el).forEach(b => {
+        const k = b.dataset.k; let on = false;
+        if (/^\d$/.test(k)) on = digits.includes(+k) && !game.used.has(+k) && game.cur == null && (game.acc == null || game.op);
+        else if ('+-*/'.includes(k)) on = game.cur != null || (game.acc != null && !game.op && game.cur == null);
+        else if (k === '=') on = game.cur != null && game.op != null;
+        else if (k === 'C') on = true;
+        b.classList.toggle('off', !on);
+        b.classList.toggle('lit', /^\d$/.test(k) && on);
+        b.classList.toggle('on', '+-*/'.includes(k) && game.op === k && game.cur == null);
+      });
+    }
+    function paint() {
+      if (game) { paintGame(); return; }
+      $$('.ck', el).forEach(b => b.classList.remove('off', 'lit'));
+      tg.textContent = '';
+      v.textContent = disp.replace('.', ',');
+      dispEl.style.fontSize = disp.length > 8 ? '40px' : '54px';
+      m.textContent = (mem || !solved || solved) ? 'm' : '';
+      $$('.ck.op', el).forEach(b => b.classList.toggle('on', fresh && op === b.dataset.k));
+    }
+    function gameKey(k) {
+      const [digits, target] = ROUNDS[game.r];
+      if (k === 'C') { startRound(game.r); return; }
+      if (/^\d$/.test(k)) { game.cur = k; game.used.add(+k); }
+      else if ('+-*/'.includes(k)) {
+        if (game.cur != null) { game.acc = game.acc == null ? +game.cur : calc(game.acc, +game.cur, game.op); game.cur = null; }
+        game.op = k;
+      } else if (k === '=') {
+        const res = calc(game.acc, +game.cur, game.op);
+        game.acc = res; game.cur = null; game.op = null; paintGame();
+        if (Math.abs(res - target) < 1e-9) {
+          click(1318, .12, .06); dispEl.classList.add('ok');
+          setTimeout(() => {
+            dispEl.classList.remove('ok');
+            if (game.r + 1 < ROUNDS.length) startRound(game.r + 1);
+            else { game = null; solved = true; store.set('calc', true); disp = secret(); fresh = true; [0, 140, 280].forEach((d, i) => setTimeout(() => click([988, 1318, 1760][i], .12, .05), d)); paint(); }
+          }, 900);
+        } else {
+          click(110, .35, .08); dispEl.classList.remove('shake'); void dispEl.offsetWidth; dispEl.classList.add('shake');
+          setTimeout(() => game && startRound(game.r), 900);
+        }
+        return;
+      }
+      paintGame();
+    }
+
     $('.keys', el).addEventListener('click', e => {
-      const k = e.target.closest('.ck')?.dataset.k; if (!k) return; click(1600, .02, .03);
+      const b = e.target.closest('.ck'); if (!b) return;
+      const k = b.dataset.k; click(1600, .02, .03);
+      if (game) { if (!b.classList.contains('off')) gameKey(k); return; }
+      if (k === 'mr' && !solved) { startRound(0); return; }
       if (/\d/.test(k)) { if (fresh || disp === '0') disp = k; else if (disp.replace(/[-.]/g, '').length < 9) disp += k; fresh = false; }
       else if (k === '.') { if (fresh) { disp = '0.'; fresh = false; } else if (!disp.includes('.')) disp += '.'; }
       else if ('+-*/'.includes(k)) { if (op && !fresh) disp = fmt(calc(acc, +disp, op)); acc = +disp; op = k; fresh = true; }
       else if (k === '=') { if (op) { disp = fmt(calc(acc, +disp, op)); op = null; acc = null; } fresh = true; }
       else if (k === 'C') { disp = '0'; acc = null; op = null; fresh = true; }
       else if (k === 'neg') { if (disp !== '0') disp = disp.startsWith('-') ? disp.slice(1) : '-' + disp; }
-      else if (k === 'mc') mem = 0;
-      else if (k === 'm+') { mem += +disp || 0; fresh = true; }
-      else if (k === 'm-') { mem -= +disp || 0; fresh = true; }
-      else if (k === 'mr') { disp = fmt(mem); fresh = true; }
+      else if (k === 'mc') { /* la memoria de la prueba no se borra */ }
+      else if (k === 'm+' || k === 'm-') { fresh = true; }
+      else if (k === 'mr') { disp = secret(); fresh = true; }
       if (disp === 'Error') { acc = null; op = null; }
-      show();
+      paint();
     });
-    show();
+    paint();
   }
 };
 
