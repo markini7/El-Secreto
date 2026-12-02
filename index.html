@@ -228,7 +228,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .calc .disp.ok{background:linear-gradient(#bfe8b4,#e4f7de 40%,#cdeec3)}
 .calc .disp.shake{animation:shake .45s}
 .wboxes .pbox{width:48px;height:46px}
-.wboxes.shake,.grouped .group.shake{animation:shake .45s}
+.wboxes.shake,.grouped .group.shake,.aboxes.shake{animation:shake .45s}
 .ck.off{opacity:.25;pointer-events:none}
 .calc .z{position:relative;display:inline-block}
 .calc .z::after{content:"";position:absolute;left:50%;top:50%;width:.09em;height:.82em;margin:-.41em 0 0 -.045em;background:currentColor;border-radius:.05em;transform:rotate(28deg)}
@@ -414,6 +414,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Código para quitar el modo avión (solo su huella)
+  airHash: 'mgaa1bnfq4',
   // Número de la Calculadora (cifrado) y huella de la red Wi-Fi con su contraseña
   calcEnc: '5937203c263b512322',
   wifiHash: '122lgq9ldhf',
@@ -1091,7 +1093,7 @@ function listEl(rows) {
 }
 function toggleEl(on, onChange) {
   const sw = h(`<div class="sw ${on ? 'on' : ''}"><div class="tr"><div class="y">SÍ</div><div class="k"></div><div class="n">NO</div></div></div>`);
-  sw.onclick = e => { e.stopPropagation(); sw.classList.toggle('on'); click(1000, .03, .04); onChange && onChange(sw.classList.contains('on')); };
+  sw.onclick = e => { e.stopPropagation(); sw.classList.toggle('on'); click(1000, .03, .04); const r = onChange && onChange(sw.classList.contains('on'), sw); if (r === false) sw.classList.toggle('on'); };
   return sw;
 }
 function groupedEl(groups) {
@@ -1156,7 +1158,7 @@ APPS.ajustes = {
     function root() {
       return groupedEl([
         { rows: [
-          { icon: SICONS.plane, label: 'Modo avión', toggle: { get: () => settings.airplane, set: v => { settings.airplane = v; store.set('airplane', v); screenEl.classList.toggle('airplane', v); } } },
+          { icon: SICONS.plane, label: 'Modo avión', toggle: { get: () => settings.airplane, set: (v, sw) => { if (!v && !store.get('avionLibre', false)) { airplaneCode(sw); return false; } settings.airplane = v; store.set('airplane', v); screenEl.classList.toggle('airplane', v); } } },
           { icon: SICONS.wifi, label: 'Wi-Fi', value: !settings.wifi ? 'Desactivado' : settings.wifiNet ? escapeHTML(settings.wifiNet) : 'No conectado', onClick: wifiPage },
         ] },
         { rows: [
@@ -1174,6 +1176,41 @@ APPS.ajustes = {
           { icon: SICONS.photos, label: 'Fotos', onClick: detail('Fotos', [{ head: 'Pase de diapositivas', rows: [{ label: 'Mostrar cada foto', value: '3 segundos' }, { label: 'Transición', value: 'Fundido' }, { label: 'Repetir', toggle: { get: () => false } }, { label: 'Aleatorio', toggle: { get: () => false } }] }]) },
         ] },
       ]);
+    }
+    /* Para quitar el modo avión hace falta un código de 4 cifras. Debajo de cada hueco
+       aparece una ciudad: su cifra es la hora que marca su reloj en el Reloj mundial. */
+    function airplaneCode(sw) {
+      const CITIES = ['Tokio', 'Londres', 'Sídney', 'Nueva York'];
+      let code = '';
+      const sheet = h(`<div class="acode" style="position:absolute;inset:0;z-index:30;background:repeating-linear-gradient(90deg,#c5ccd4 0 5px,#cbd2d8 5px 7px);display:flex;flex-direction:column">
+        <div class="navbar"><button class="nbtn right show" data-x style="left:6px;right:auto">Cancelar</button><div class="title">Modo avión</div></div>
+        <div style="text-align:center;font-size:15px;color:#4c566c;text-shadow:0 1px 0 #fff;padding:14px 10px 10px">Introduce el código</div>
+        <div class="aboxes" style="display:flex;justify-content:center;gap:8px">${CITIES.map(c => `<div style="width:66px;display:flex;flex-direction:column;align-items:center;gap:6px"><div class="pbox" style="width:58px;height:52px"></div><span style="font-size:11px;font-weight:bold;color:#4c566c;text-shadow:0 1px 0 #fff;white-space:nowrap">${c}</span></div>`).join('')}</div>
+        <div class="amsg" style="height:22px;margin-top:6px;text-align:center;font-size:14px;font-weight:bold;color:#c0392b"></div>
+        <div class="dial" style="position:relative;inset:auto;flex:1;background:none"><div class="pad">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k => k === '' ? '<div class="dk" style="background:linear-gradient(#c9cdd3,#b3b8bf)"></div>' : `<button class="dk ${k === 'del' ? 'gray' : ''}" data-a="${k}">${k === 'del' ? DEL_ICON : `<b>${k}</b>`}</button>`).join('')}</div></div>
+      </div>`);
+      const boxes = $$('.pbox', sheet), msg = $('.amsg', sheet), bx = $('.aboxes', sheet);
+      const paintB = () => boxes.forEach((b, i) => b.classList.toggle('f', i < code.length));
+      const close = () => sheet.parentNode && sheet.parentNode.removeChild(sheet);
+      sheet.addEventListener('click', e => {
+        if (e.target.closest('[data-x]')) { close(); return; }
+        const k = e.target.closest('[data-a]')?.dataset.a; if (!k) return;
+        click(1500, .03);
+        if (k === 'del') { code = code.slice(0, -1); paintB(); return; }
+        if (code.length >= 4) return;
+        code += k; paintB(); msg.textContent = '';
+        if (code.length === 4) setTimeout(() => {
+          if (hashCode('avion:' + code) === CONFIG.airHash) {
+            store.set('avionLibre', true);
+            settings.airplane = false; store.set('airplane', false); screenEl.classList.remove('airplane');
+            sw.classList.remove('on'); click(1100, .08, .05); close();
+          } else {
+            click(110, .3, .07); bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
+            msg.textContent = 'Código incorrecto'; code = ''; setTimeout(paintB, 250);
+          }
+        }, 200);
+      });
+      el.append(sheet);
     }
     function wifiPage() {
       const el = h('<div></div>');
@@ -1495,7 +1532,7 @@ APPS.mensajes = {
       const send = () => {
         const t = inp.value.trim(); if (!t) return;
         if (!c) { const d = normNum(to.value); if (!d) return; c = chatFor(d); nav.setTitle(fmtNum(c.num)); $('.toField', wrap).remove(); sc.style.top = '0'; }
-        if (settings.airplane) { showAlert('Modo avión', 'Desactiva el modo avión para enviar mensajes.', 'OK'); return; }
+        if (settings.airplane) { showAlert('Mensaje no enviado', 'No se ha podido enviar el mensaje.', 'OK'); return; }
         c.msgs.push(['out', t, Date.now()]); saveChats(); inp.value = ''; paint(); click(900, .06, .04);
       };
       $('button', wrap).onclick = send; inp.onkeydown = e => { if (e.key === 'Enter') send(); };
@@ -1678,15 +1715,11 @@ APPS.reloj = {
     const stop = Tabs(el, [
       { label: 'Reloj mundial', icon: 'globe', build(c) {
         const nav = Nav(c, { style: 'black' });
-        const cities = [['Madrid', 1], ['Londres', 0], ['Nueva York', -5], ['Tokio', 9]];
+        // Los relojes están parados: cada uno marca una hora en punto (es el código del modo avión)
+        const cities = [['Nueva York', 9], ['Londres', 7], ['Tokio', 2], ['Sídney', 4]];
         const box = h('<div class="wclock"></div>');
-        const draw = () => {
-          const now = new Date(), utc = now.getTime() + now.getTimezoneOffset() * 60000;
-          box.innerHTML = cities.map(([n, o]) => { const d = new Date(utc + o * 3600000), night = d.getHours() < 7 || d.getHours() >= 19; return `<div class="r">${clockFace(70, d, night)}<div><b>${n}</b><span>${hm(d)}</span></div></div>`; }).join('');
-        };
-        draw(); const t = setInterval(draw, 1000); timers.push(t);
+        box.innerHTML = cities.map(([n, hr]) => { const d = new Date(2000, 0, 1, hr, 0, 0), night = hr < 7 || hr >= 19; return `<div class="r">${clockFace(70, d, night)}<div><b>${n}</b><span>${hm(d)}</span></div></div>`; }).join('');
         nav.push({ title: 'Reloj mundial', el: box });
-        return () => clearInterval(t);
       } },
       { label: 'Alarma', icon: 'alarm', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Alarma', el: listEl([{ html: '<span>7:30</span><span class="sub" style="margin-left:10px">Alarma</span>', value: '' }]), right: { label: '+', fn: () => {} } }); $('.row', c).append(toggleEl(false)); } },
       { label: 'Cronómetro', icon: 'stopwatch', build(c) {
@@ -1842,7 +1875,10 @@ APPS.telefono = {
   build(el) {
     function call(num) {
       const d = normNum(num);
-      if (settings.airplane) { showAlert('Modo avión', 'Desactiva el modo avión para realizar una llamada.', 'OK'); return; }
+      if (settings.airplane) {
+        const c = h(`<div class="calling"><h2>${fmtNum(d)}</h2><p>llamada fallida</p><button disabled>Colgar</button></div>`);
+        el.append(c); click(300, .25, .05); setTimeout(() => c.remove(), 1600); return;
+      }
       RECENTS.unshift({ num: d, t: Date.now() }); RECENTS = RECENTS.slice(0, 30); store.set('recientes', RECENTS);
       const c = h(`<div class="calling"><h2>${fmtNum(d)}</h2><p>llamando…</p><button>Colgar</button></div>`);
       el.append(c);
