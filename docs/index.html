@@ -340,7 +340,24 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .radio .rbtns{display:flex;align-items:center;gap:10px}
 .radio .rbtns button{width:64px;height:44px;border-radius:8px;background:linear-gradient(#d8d8d8,#9a9a9a);box-shadow:inset 0 0 0 1px #555,0 2px 3px rgba(0,0,0,.5)}
 .radio .rbtns svg{width:24px;height:24px;fill:#333}
-.radio .rbtns .rhint{flex:1;text-align:center;color:#a89272;font-size:13px;font-weight:bold}
+.radio .rtune{flex:1;height:44px;border-radius:8px;color:#3a2408;font-size:17px;font-weight:bold;background:linear-gradient(#ffd27a,#e0952a);box-shadow:inset 0 0 0 1px #7a4a0e,0 2px 3px rgba(0,0,0,.5)}
+.radio .rtune:active{filter:brightness(.85)}
+.radio .rled{position:absolute;right:16px;top:14px;width:10px;height:10px;border-radius:50%;background:#7a4a0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.radio .rled.on{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}
+.safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
+.safe .slights{display:flex;gap:22px;padding:8px 18px;border-radius:20px;background:linear-gradient(#22252a,#15171a);box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+.safe .sl{width:16px;height:16px;border-radius:50%;background:#4a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.safe .sl.on{background:#4cd964;box-shadow:0 0 10px #4cd964}
+.safe .sdial,.safe .spad{position:relative}
+.safe .off{opacity:.45}
+.safe .sdtag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;font-size:12px;font-weight:bold;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.safe .skeys{display:flex;gap:8px;padding:10px;border-radius:10px;background:linear-gradient(#202327,#141619);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
+.safe .sk{width:46px;height:58px;border-radius:6px;background:linear-gradient(#f4f5f6,#b9bdc3 55%,#9a9fa6);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31;transition:background .15s}
+.safe .sk.press{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31;background:linear-gradient(#ffffff,#d5d8dc)}
+.safe .sk.ok{background:linear-gradient(#a8f29b,#4cd964 55%,#2fb84a)}
+.safe .sk.bad{background:linear-gradient(#ff9a8f,#ff3b2f 55%,#d0261d)}
+.safe .spad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
+.safe .spad>span:not(.sdtag){height:30px;border-radius:5px;background:linear-gradient(#e9ebee,#a9adb3);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#2a2d31}
 .radio .rgrill{flex:1;border-radius:10px;background:radial-gradient(circle,#0d0907 1.6px,transparent 1.8px) 0 0/9px 9px,linear-gradient(#2c2018,#18110c);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
 .safari .pg.web{padding:0;text-align:left;color:#222;background:#f2f4f7;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .safari .web .wh{height:46px;display:flex;align-items:center;padding:0 14px;background:linear-gradient(#5d7fb8,#2f5596);color:#fff;font-size:20px;letter-spacing:.3px;text-shadow:0 -1px 0 rgba(0,0,0,.35)}
@@ -446,7 +463,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    ========================================================= */
 const CONFIG = {
   // Número que lee la emisora (cifrado)
-  radioEnc: '594c505d485156495d',
+  melEnc: '5c48515f4b',
+  melHash: '1zgqm367z0',
   // Respuestas de seguridad de la tienda (solo sus huellas, en orden)
   secHash: ["1ujey6ho6g9","6jaxxu0dm9","9l419g1dm5","2eyhs9oxhp6"],
   // Código para quitar el modo avión (solo su huella)
@@ -816,6 +834,16 @@ const ICONS = {
     <g filter="url(#sfF)"><circle cx="28.5" cy="28.5" r="23" fill="url(#sfR)"/></g><circle cx="28.5" cy="28.5" r="20.5" fill="url(#sfD)" stroke="#0d3478" stroke-width=".6"/>${t}
     <g transform="rotate(45 28.5 28.5)" filter="url(#sfF)"><path d="M28.5 11 L32 28.5 L25 28.5z" fill="url(#sfN)"/><path d="M28.5 46 L32 28.5 L25 28.5z" fill="url(#sfW)"/></g>
     <circle cx="28.5" cy="28.5" r="1.7" fill="#e8e8e8" stroke="#666" stroke-width=".4"/>`; } },
+  caja: { name: 'Caja Fuerte', bg: 'background:#3a3d42', svg: () => `<defs>
+    <linearGradient id="cjB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7078"/><stop offset="1" stop-color="#25282c"/></linearGradient>
+    <linearGradient id="cjD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9ccd1"/><stop offset=".5" stop-color="#8b9097"/><stop offset="1" stop-color="#5c6067"/></linearGradient>
+    <radialGradient id="cjK" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#f4f5f6"/><stop offset=".6" stop-color="#a3a7ad"/><stop offset="1" stop-color="#5a5e65"/></radialGradient>${ds('cjF', '#000', .6)}</defs>
+    <rect width="57" height="57" fill="url(#cjB)"/>
+    <g filter="url(#cjF)"><rect x="7" y="7" width="43" height="43" rx="4" fill="url(#cjD)" stroke="#3a3d42" stroke-width=".8"/></g>
+    <rect x="10" y="10" width="37" height="37" rx="3" fill="none" stroke="#4d5157" stroke-width=".8"/>
+    <circle cx="28.5" cy="28.5" r="11" fill="url(#cjK)" stroke="#33363b" stroke-width=".8"/>
+    ${Array.from({ length: 12 }, (_, i) => `<rect x="28.1" y="18.5" width=".8" height="2.2" fill="#33363b" transform="rotate(${i * 30} 28.5 28.5)"/>`).join('')}
+    <circle cx="28.5" cy="28.5" r="3.5" fill="#3b3f45"/><rect x="42" y="24" width="3" height="9" rx="1.2" fill="#3b3f45"/>` },
   oye: { name: 'Oye', bg: 'background:#16181c', svg: () => `<defs>
     <linearGradient id="oyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5060"/><stop offset="1" stop-color="#0e1014"/></linearGradient>
     <linearGradient id="oyR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#b9bcc2"/><stop offset="1" stop-color="#8d9097"/></linearGradient>
@@ -836,7 +864,7 @@ const ICONS = {
       <ellipse cx="16.5" cy="43" rx="6.8" ry="5" transform="rotate(-20 16.5 43)"/><ellipse cx="38.3" cy="37.5" rx="6.8" ry="5" transform="rotate(-20 38.3 37.5)"/></g>` },
 };
 // Las apps instaladas desde la tienda se añaden al final de la cuadrícula
-const GRID = ['mensajes', 'calendario', 'fotos', 'camara', 'videos', 'bolsa', 'mapas', 'tiempo', 'reloj', 'calculadora', 'notas', 'ajustes'];
+const GRID = ['mensajes', 'calendario', 'fotos', 'camara', 'videos', 'bolsa', 'mapas', 'tiempo', 'reloj', 'calculadora', 'notas', 'ajustes', 'caja'];
 const DOCK = ['telefono', 'mail', 'safari', 'ipod'];
 
 function iconHTML(id) {
@@ -2061,24 +2089,39 @@ APPS.safari = {
   }
 };
 
+/* ---------- Notas compartidas por la radio y la caja fuerte ---------- */
+const SAFE_NOTES = [523.25, 587.33, 659.25, 783.99, 880];   // cinco teclas: do, re, mi, sol, la
+function playNote(i, dur = .38, vol = .09) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.value = SAFE_NOTES[i]; o2.type = 'sine'; o2.frequency.value = SAFE_NOTES[i] * 2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    const g2 = actx.createGain(); g2.gain.value = .25;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(actx.destination);
+    o.start(t); o2.start(t); o.stop(t + dur + .05); o2.stop(t + dur + .05);
+  } catch (e) {}
+}
+// La melodía no está escrita tal cual: se descifra al usarla
+const melody = () => { const k = 'oye', e = CONFIG.melEnc; let o = []; for (let i = 0; i < e.length; i += 2) o.push(+String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length))); return o; };
+
 /* ---------- Oye (radio) ----------
-   Una radio FM de 88 a 108. En casi todo el dial solo hay ruido. Cerca de 104,7 aparecen
-   cifras sueltas entre interferencias; justo en 104,7 suena un aviso y una voz lee las
-   cifras del número final, que también se escriben en la pantalla. */
+   Una radio FM de 88 a 108 que solo da ruido blanco. Con el botón "Sintonizar" en 104,7
+   exacto, el ruido baja y suena en bucle una melodía de cinco notas seguida de silencio.
+   La lucecita de la pantalla parpadea con cada nota. */
 APPS.oye = {
   bar: 'black',
   build(el) {
     const MIN = 88, MAX = 108, ST = 104.7;
     let f = store.get('oyeFreq', 91.3);
     el.innerHTML = `<div class="radio">
-      <div class="rlcd"><span class="rband">FM</span><span class="rfreq"></span><span class="rmhz">MHz</span><div class="rrds"></div></div>
+      <div class="rlcd"><span class="rband">FM</span><span class="rled"></span><span class="rfreq"></span><span class="rmhz">MHz</span></div>
       <div class="rscale"><svg viewBox="0 0 300 70" width="100%" height="70">${(() => { let t = ''; for (let m = MIN; m <= MAX + .001; m += .5) { const x = 10 + (m - MIN) / (MAX - MIN) * 280, big = Math.abs(m - Math.round(m)) < .01 && Math.round(m) % 2 === 0; t += `<rect x="${x - .5}" y="${big ? 30 : 38}" width="1" height="${big ? 22 : 12}" fill="#d9c9a3"/>`; if (big) t += `<text x="${x}" y="22" font-size="11" fill="#d9c9a3" text-anchor="middle" font-family="Helvetica,Arial" font-weight="bold">${Math.round(m)}</text>`; } return t; })()}<rect class="rneedle" y="8" width="2.4" height="54" fill="#ff3b2f"/></svg></div>
-      <div class="rbtns"><button data-r="-1"><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button><div class="rhint">Arrastra el dial</div><button data-r="1"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button></div>
+      <div class="rbtns"><button data-r="-1"><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button><button class="rtune">Sintonizar</button><button data-r="1"><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button></div>
       <div class="rgrill"></div></div>`;
-    const freqEl = $('.rfreq', el), rds = $('.rrds', el), needle = $('.rneedle', el), scale = $('.rscale', el);
-    const digits = () => { const k = 'oye', e = CONFIG.radioEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
-    const WORDS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'];
-    // ---- Ruido de radio ----
+    const freqEl = $('.rfreq', el), led = $('.rled', el), needle = $('.rneedle', el), scale = $('.rscale', el);
+    // ---- Ruido blanco continuo ----
     let ctx = null, noiseGain = null, src = null;
     try {
       ctx = actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -2087,66 +2130,79 @@ APPS.oye = {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = .6;
-      noiseGain = ctx.createGain(); noiseGain.gain.value = 0;
+      noiseGain = ctx.createGain(); noiseGain.gain.value = .12;
       src.connect(bp); bp.connect(noiseGain); noiseGain.connect(ctx.destination); src.start();
     } catch (e) {}
-    const setNoise = v => { if (noiseGain) noiseGain.gain.setTargetAtTime(v, ctx.currentTime, .05); };
+    const setNoise = v => { if (noiseGain) noiseGain.gain.setTargetAtTime(v, ctx.currentTime, .08); };
     // ---- Emisora ----
-    let station = null, glitch = null;
-    const say = w => new Promise(res => {
-      try {
-        if (!window.speechSynthesis) return setTimeout(res, 800);
-        const u = new SpeechSynthesisUtterance(w); u.lang = 'es-ES'; u.rate = .75; u.pitch = .6;
-        let done = false; const fin = () => { if (!done) { done = true; res(); } };
-        u.onend = fin; u.onerror = fin; setTimeout(fin, 2500);
-        speechSynthesis.speak(u);
-      } catch (e) { setTimeout(res, 800); }
-    });
+    let station = null;
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    async function broadcast(token) {
-      const num = digits();
-      while (station === token) {
-        rds.textContent = '· · ·';
-        for (const [i, fr] of [880, 660, 440].entries()) { if (station !== token) return; click(fr, .35, .05); await wait(450); }
-        await wait(500);
-        let shown = '';
-        for (let i = 0; i < num.length; i++) {
-          if (station !== token) return;
-          shown += num[i] + (i === 2 || i === 5 ? '  ' : ' ');
-          rds.textContent = shown.trim();
-          await say(WORDS[+num[i]]); await wait(350);
+    async function broadcast(tok) {
+      const mel = melody();
+      while (station === tok) {
+        for (const n of mel) {
+          if (station !== tok) return;
+          playNote(n, .42, .1); led.classList.add('on'); await wait(260); led.classList.remove('on'); await wait(260);
         }
-        await wait(3000);
+        await wait(3200);
       }
     }
-    function startStation() { if (station) return; const tok = {}; station = tok; setNoise(.015); broadcast(tok); }
-    function stopStation() { station = null; try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+    function stopStation() { station = null; led.classList.remove('on'); setNoise(.12); }
     function update(save = true) {
       f = Math.round(Math.min(MAX, Math.max(MIN, f)) * 10) / 10;
       freqEl.textContent = f.toFixed(1).replace('.', ',');
       needle.setAttribute('x', 10 + (f - MIN) / (MAX - MIN) * 280 - 1.2);
-      const d = Math.abs(f - ST);
-      clearInterval(glitch); glitch = null;
-      if (d < .05) { startStation(); }
-      else {
-        stopStation();
-        if (d <= .4) {
-          setNoise(.05 + d * .12);
-          const num = digits();
-          glitch = setInterval(() => { rds.textContent = Array.from({ length: 6 }, () => Math.random() < .35 ? num[Math.floor(Math.random() * num.length)] : '·').join(' '); }, 260);
-        } else { setNoise(.12); rds.textContent = ''; }
-      }
       if (save) store.set('oyeFreq', f);
     }
-    // ---- Controles ----
+    $('.rtune', el).onclick = () => {
+      click(1200, .03, .04);
+      if (Math.abs(f - ST) < .05) { if (!station) { const tok = {}; station = tok; setNoise(.012); broadcast(tok); } }
+      else { stopStation(); }
+    };
+    // ---- Dial ----
     let drag = null;
     scale.addEventListener('pointerdown', e => { drag = { x: e.clientX, f }; scale.setPointerCapture(e.pointerId); });
-    scale.addEventListener('pointermove', e => { if (!drag) return; f = drag.f + (e.clientX - drag.x) / S / scale.clientWidth * (MAX - MIN); update(false); });
+    scale.addEventListener('pointermove', e => { if (!drag) return; f = drag.f + (e.clientX - drag.x) / S / scale.clientWidth * (MAX - MIN); stopStation(); update(false); });
     const end = () => { if (drag) { drag = null; update(); } };
     scale.addEventListener('pointerup', end); scale.addEventListener('pointercancel', end);
-    $('.rbtns', el).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; f += +b.dataset.r * .1; click(1600, .015, .03); update(); });
+    $('.rbtns', el).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; f += +b.dataset.r * .1; stopStation(); click(1600, .015, .03); update(); });
     update(false);
-    return () => { stopStation(); clearInterval(glitch); try { src && src.stop(); noiseGain && noiseGain.disconnect(); } catch (e) {} };
+    return () => { station = null; try { src && src.stop(); noiseGain && noiseGain.disconnect(); } catch (e) {} };
+  }
+};
+
+/* ---------- Caja Fuerte ----------
+   Está instalada desde el principio y es el final del juego. Tiene tres cerraduras;
+   cada una enciende una luz arriba. Por ahora solo funciona la de las notas. */
+APPS.caja = {
+  bar: 'black',
+  build(el) {
+    let notasOk = store.get('cajaNotas', false), seq = [], busy = false;
+    el.innerHTML = `<div class="safe">
+      <div class="slights"><span class="sl" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
+      <div class="sdial off"><svg viewBox="0 0 120 120" width="112" height="112">${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 5 ? 5 : 9}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text x="${60 + 38 * Math.sin(a)}" y="${64 - 38 * Math.cos(a)}" font-size="11" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t + '<circle cx="60" cy="60" r="16" fill="#3b3f45" stroke="#1d1f22"/>'; })()}</svg><span class="sdtag">Por hacer</span></div>
+      <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"></button>`).join('')}</div>
+      <div class="spad off">${['1','2','3','4','5','6','7','8','9','','0',''].map(k => `<span>${k}</span>`).join('')}<span class="sdtag">Por hacer</span></div>
+    </div>`;
+    const keys = $$('.sk', el);
+    $('.skeys', el).addEventListener('click', e => {
+      const b = e.target.closest('.sk'); if (!b || busy || notasOk) return;
+      const n = +b.dataset.n; playNote(n); seq.push(n);
+      b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 180);
+      if (seq.length < 5) return;
+      busy = true;
+      const good = hashCode('notas:' + seq.join('')) === CONFIG.melHash; seq = [];
+      setTimeout(() => {
+        if (good) {
+          notasOk = true; store.set('cajaNotas', true);
+          keys.forEach(k => k.classList.add('ok')); $('[data-l="1"]', el).classList.add('on');
+          [0, 90, 180].forEach((d, i) => setTimeout(() => click([1568, 2093, 2637][i], .25, .05), d));
+        } else {
+          keys.forEach(k => k.classList.add('bad')); click(110, .35, .08);
+          setTimeout(() => { keys.forEach(k => k.classList.remove('bad')); busy = false; }, 800);
+        }
+      }, 300);
+    });
   }
 };
 
