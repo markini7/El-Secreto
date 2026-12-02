@@ -396,7 +396,9 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .player{position:absolute;inset:0;background:#000;color:#fff}
 .player .art{width:320px;height:300px}
 .player .ctr{position:absolute;left:0;right:0;bottom:0;height:116px;background:linear-gradient(rgba(60,60,60,.95),rgba(15,15,15,.95));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.player .prog{width:260px;height:6px;border-radius:3px;background:#444;overflow:hidden}
+.player .ptime{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:bold;color:#ccc;font-variant-numeric:tabular-nums}
+.player .ptime span{width:38px;text-align:center}
+.player .prog{width:200px;height:6px;border-radius:3px;background:#444;overflow:hidden}
 .player .prog i{display:block;height:100%;width:0;background:linear-gradient(#bbb,#fff)}
 .player .ctl{display:flex;gap:46px}
 .player .ctl svg{width:34px;height:34px;fill:#fff}
@@ -2210,15 +2212,58 @@ APPS.caja = {
 
 /* ---------- iPod ---------- */
 APPS.ipod = {
+  /* Una sola canción, "Cuenta atrás" (2:47). Al reproducirla solo suena un tic-tac,
+     y el tiempo que queda se ve bajar como una cuenta atrás. */
   build(el) {
+    const SONG = { t: 'Cuenta atrás', a: 'Desconocido', d: 167 };
+    let iv = null, pos = 0, playing = false;
+    const mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+    function tick() {
+      // tic (agudo) en los segundos pares, tac (grave) en los impares
+      if (pos % 2 === 0) click(2400, .025, .09); else click(1500, .03, .09);
+    }
+    function player(nav) {
+      const box = h(`<div class="player">
+        <svg class="art" viewBox="0 0 320 300"><defs><linearGradient id="ipA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f36"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient></defs>
+          <rect width="320" height="300" fill="url(#ipA)"/>
+          <circle cx="160" cy="150" r="82" fill="none" stroke="#c9ccd1" stroke-width="6"/><rect x="150" y="54" width="20" height="14" rx="3" fill="#c9ccd1"/>
+          ${Array.from({ length: 60 }, (_, k) => `<rect x="159" y="74" width="2" height="${k % 5 ? 5 : 11}" fill="#c9ccd1" transform="rotate(${k * 6} 160 150)"/>`).join('')}
+          <rect class="iph" x="158.5" y="84" width="3" height="68" rx="1.5" fill="#ff3b2f" transform="rotate(0 160 150)"/><circle cx="160" cy="150" r="6" fill="#ff3b2f"/></svg>
+        <div class="ctr">
+          <div class="ptime"><span class="pe">0:00</span><div class="prog"><i></i></div><span class="pr">-${mmss(SONG.d)}</span></div>
+          <div class="ctl"><svg viewBox="0 0 24 24" data-a="p"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg><svg viewBox="0 0 24 24" data-a="t"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg viewBox="0 0 24 24" data-a="n"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
+        </div></div>`);
+      const bar = $('.prog i', box), pe = $('.pe', box), pr = $('.pr', box), hand = $('.iph', box), tbtn = $('[data-a="t"]', box);
+      const paint = () => {
+        bar.style.width = (pos / SONG.d * 100) + '%'; pe.textContent = mmss(pos); pr.textContent = '-' + mmss(SONG.d - pos);
+        hand.setAttribute('transform', `rotate(${-pos * 6} 160 150)`);
+        tbtn.innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 5l12 7-12 7z"/>';
+      };
+      const play = () => {
+        if (pos >= SONG.d) pos = 0;
+        playing = true; clearInterval(iv); tick();
+        iv = setInterval(() => { pos++; if (pos >= SONG.d) { pos = SONG.d; playing = false; clearInterval(iv); } else tick(); paint(); }, 1000);
+        paint();
+      };
+      const pause = () => { playing = false; clearInterval(iv); paint(); };
+      $('.ctl', box).addEventListener('click', e => {
+        const a = e.target.closest('[data-a]')?.dataset.a;
+        if (a === 't') playing ? pause() : play();
+        if (a === 'p' || a === 'n') { pos = 0; if (playing) play(); else paint(); }
+      });
+      nav.push({ title: SONG.t, el: box, cls: 'noscroll', onPop: pause });
+      pos = 0; play();
+    }
+    const songRow = nav => listEl([{ html: `<span>${SONG.t}<br><span class="sub">${SONG.a}</span></span>`, value: mmss(SONG.d), onClick: () => player(nav), chev: false }]);
     const empty = (t, msg) => c => { const nav = Nav(c); nav.push({ title: t, el: h(`<div class="empty">${msg}</div>`) }); };
-    return Tabs(el, [
+    const stop = Tabs(el, [
       { label: 'Listas', icon: 'list', build: empty('Listas', 'No hay listas') },
-      { label: 'Artistas', icon: 'mic', build: empty('Artistas', 'No hay canciones') },
-      { label: 'Canciones', icon: 'note', build: empty('Canciones', 'No hay canciones') },
+      { label: 'Artistas', icon: 'mic', build(c) { const nav = Nav(c); nav.push({ title: 'Artistas', el: listEl([{ label: SONG.a, onClick: () => nav.push({ title: SONG.a, el: songRow(nav) }) }]) }); } },
+      { label: 'Canciones', icon: 'note', build(c) { const nav = Nav(c); nav.push({ title: 'Canciones', el: songRow(nav) }); $$('.row', c).forEach(r => r.style.height = '54px'); } },
       { label: 'Vídeos', icon: 'tv', build: empty('Vídeos', 'No hay vídeos') },
       { label: 'Más', icon: 'more', build(c) { const nav = Nav(c); nav.push({ title: 'Más', el: listEl([{ label: 'Álbumes', onClick: () => {} }, { label: 'Podcasts', onClick: () => {} }, { label: 'Géneros', onClick: () => {} }, { label: 'Compositores', onClick: () => {} }]) }); } },
     ], 2);
+    return () => { clearInterval(iv); stop(); };
   }
 };
 
