@@ -1284,23 +1284,22 @@ APPS.calculadora = {
     let solved = store.get('calc', false), game = null;
     const secret = () => { const k = 'memoria', e = CONFIG.calcEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
     function startRound(r) {
-      game = { r, used: new Set(), acc: null, op: null, cur: null };
+      game = { r, used: new Set(), acc: null, op: null };
       disp = '0'; paint();
     }
     function paintGame() {
       const [digits, target] = ROUNDS[game.r];
       m.textContent = (game.r + 1) + '/' + ROUNDS.length;
       tg.textContent = '→ ' + target;
-      v.textContent = game.cur != null ? game.cur : game.acc != null ? fmt(game.acc).replace('.', ',') : '0';
+      v.textContent = game.acc != null ? fmt(game.acc).replace('.', ',') : '0';
       $$('.ck', el).forEach(b => {
         const k = b.dataset.k; let on = false;
-        if (/^\d$/.test(k)) on = digits.includes(+k) && !game.used.has(+k) && game.cur == null && (game.acc == null || game.op);
-        else if ('+-*/'.includes(k)) on = game.cur != null || (game.acc != null && !game.op && game.cur == null);
-        else if (k === '=') on = game.cur != null && game.op != null;
+        if (/^\d$/.test(k)) on = digits.includes(+k) && !game.used.has(+k) && (game.acc == null || game.op != null);
+        else if ('+-*/'.includes(k)) on = game.acc != null;
         else if (k === 'C') on = true;
         b.classList.toggle('off', !on);
         b.classList.toggle('lit', /^\d$/.test(k) && on);
-        b.classList.toggle('on', '+-*/'.includes(k) && game.op === k && game.cur == null);
+        b.classList.toggle('on', '+-*/'.includes(k) && game.op === k);
       });
     }
     function paint() {
@@ -1315,33 +1314,34 @@ APPS.calculadora = {
     function gameKey(k) {
       const [digits, target] = ROUNDS[game.r];
       if (k === 'C') { startRound(game.r); return; }
-      if (/^\d$/.test(k)) { game.cur = k; game.used.add(+k); }
-      else if ('+-*/'.includes(k)) {
-        if (game.cur != null) { game.acc = game.acc == null ? +game.cur : calc(game.acc, +game.cur, game.op); game.cur = null; }
-        game.op = k;
-      } else if (k === '=') {
-        const res = calc(game.acc, +game.cur, game.op);
-        game.acc = res; game.cur = null; game.op = null; paintGame();
-        if (Math.abs(res - target) < 1e-9) {
-          click(1318, .12, .06); dispEl.classList.add('ok');
-          setTimeout(() => {
-            dispEl.classList.remove('ok');
-            if (game.r + 1 < ROUNDS.length) startRound(game.r + 1);
-            else { game = null; solved = true; store.set('calc', true); disp = secret(); fresh = true; [0, 140, 280].forEach((d, i) => setTimeout(() => click([988, 1318, 1760][i], .12, .05), d)); paint(); }
-          }, 900);
-        } else {
-          click(110, .35, .08); dispEl.classList.remove('shake'); void dispEl.offsetWidth; dispEl.classList.add('shake');
-          setTimeout(() => game && startRound(game.r), 900);
-        }
-        return;
-      }
+      if ('+-*/'.includes(k)) { game.op = k; paintGame(); return; }
+      if (!/^\d$/.test(k)) return;
+      // Al pulsar la cifra, el resultado sale en el momento (como una calculadora real)
+      game.acc = game.acc == null ? +k : calc(game.acc, +k, game.op);
+      game.op = null; game.used.add(+k);
       paintGame();
+      if (Math.abs(game.acc - target) < 1e-9) {
+        click(1318, .12, .06); dispEl.classList.add('ok');
+        const g = game; game.done = true;
+        $$('.ck', el).forEach(b => b.classList.add('off'));
+        setTimeout(() => {
+          dispEl.classList.remove('ok');
+          if (game !== g) return;
+          if (g.r + 1 < ROUNDS.length) startRound(g.r + 1);
+          else { game = null; solved = true; store.set('calc', true); disp = secret(); fresh = true; [0, 140, 280].forEach((d, i) => setTimeout(() => click([988, 1318, 1760][i], .12, .05), d)); paint(); }
+        }, 900);
+      } else if (game.used.size === digits.length) {
+        // Sin cifras y sin llegar: se repite la ronda
+        click(110, .35, .08); dispEl.classList.remove('shake'); void dispEl.offsetWidth; dispEl.classList.add('shake');
+        $$('.ck', el).forEach(b => b.classList.add('off'));
+        const g = game; setTimeout(() => { if (game === g) startRound(g.r); }, 900);
+      }
     }
 
     $('.keys', el).addEventListener('click', e => {
       const b = e.target.closest('.ck'); if (!b) return;
       const k = b.dataset.k; click(1600, .02, .03);
-      if (game) { if (!b.classList.contains('off')) gameKey(k); return; }
+      if (game) { if (!b.classList.contains('off') && !game.done) gameKey(k); return; }
       if (k === 'mr' && !solved) { startRound(0); return; }
       if (/\d/.test(k)) { if (fresh || disp === '0') disp = k; else if (disp.replace(/[-.]/g, '').length < 9) disp += k; fresh = false; }
       else if (k === '.') { if (fresh) { disp = '0.'; fresh = false; } else if (!disp.includes('.')) disp += '.'; }
