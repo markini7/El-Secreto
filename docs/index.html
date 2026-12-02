@@ -224,6 +224,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .calc .disp{height:92px;margin:0;background:linear-gradient(#c6ccd2,#e9edf0 40%,#d9dee3);border-bottom:2px solid #000;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 14px 8px;font-size:54px;color:#222;font-weight:bold;text-shadow:0 1px 0 #fff;position:relative;overflow:hidden}
 .calc .disp .m{position:absolute;left:10px;top:8px;font-size:14px;color:#555}
 .calc .disp .tg{position:absolute;right:12px;top:6px;font-size:18px;color:#444}
+.calc .disp .rt{position:absolute;left:10px;bottom:8px;font-size:16px;color:#556;font-weight:bold}
 .calc .disp.ok{background:linear-gradient(#bfe8b4,#e4f7de 40%,#cdeec3)}
 .calc .disp.shake{animation:shake .45s}
 .wboxes .pbox{width:48px;height:46px}
@@ -1258,7 +1259,7 @@ APPS.ajustes = {
 APPS.calculadora = {
   bar: 'black',
   build(el) {
-    el.innerHTML = `<div class="calc"><div class="disp"><span class="m"></span><span class="tg"></span><span class="v">0</span></div><div class="keys">
+    el.innerHTML = `<div class="calc"><div class="disp"><span class="m"></span><span class="tg"></span><span class="rt"></span><span class="v">0</span></div><div class="keys">
       <button class="ck m" data-k="mc">mc</button><button class="ck m" data-k="m+">m+</button><button class="ck m" data-k="m-">m−</button><button class="ck m" data-k="mr">mr</button>
       <button class="ck op" data-k="C">C</button><button class="ck op" data-k="neg">±</button><button class="ck op" data-k="/">÷</button><button class="ck op" data-k="*">×</button>
       <button class="ck" data-k="7">7</button><button class="ck" data-k="8">8</button><button class="ck" data-k="9">9</button><button class="ck op" data-k="-">−</button>
@@ -1266,7 +1267,7 @@ APPS.calculadora = {
       <button class="ck" data-k="1">1</button><button class="ck" data-k="2">2</button><button class="ck" data-k="3">3</button><button class="ck eq" data-k="=">=</button>
       <button class="ck zero" data-k="0">0</button><button class="ck" data-k=".">,</button></div></div>`;
     let disp = '0', acc = null, op = null, fresh = true, mem = 0;
-    const v = $('.v', el), m = $('.m', el), tg = $('.tg', el), dispEl = $('.disp', el);
+    const v = $('.v', el), m = $('.m', el), tg = $('.tg', el), rt = $('.rt', el), dispEl = $('.disp', el);
     const fmt = n => {
       if (!isFinite(n)) return 'Error';
       let s = String(+n.toPrecision(9));
@@ -1280,61 +1281,63 @@ APPS.calculadora = {
        llegar al número objetivo con las cifras encendidas, cada una una vez, y después de
        cada cifra hay que poner una operación (no se pueden juntar cifras). La calculadora
        opera en orden, como la real. Al terminar, la memoria guarda el número de 5 cifras. */
-    const ROUNDS = [[[2, 4, 5], 18], [[3, 6, 7], 39], [[2, 5, 8, 9], 71], [[3, 4, 6, 8], 76], [[2, 3, 5, 7, 9], 134]];
+    /* "Pon los signos": la pantalla muestra una cuenta con huecos (6 _ 3 _ 2 = 20).
+       Solo funcionan + − × ÷ y C. Cada signo rellena el siguiente hueco y el resultado
+       se calcula de izquierda a derecha, como la calculadora. Cada ronda tiene una
+       única solución y más huecos que la anterior. */
+    const ROUNDS = [[[9, 9, 6], 12], [[8, 3, 5, 6], 36], [[8, 6, 5, 2], 35], [[2, 6, 5, 9, 4], 35], [[6, 4, 6, 3, 3, 2], 81]];
+    const SIGN = { '+': '+', '-': '−', '*': '×', '/': '÷' };
     let solved = store.get('calc', false), game = null;
     const secret = () => { const k = 'memoria', e = CONFIG.calcEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
-    function startRound(r) {
-      game = { r, used: new Set(), acc: null, op: null };
-      disp = '0'; paint();
-    }
+    function startRound(r) { game = { r, ops: [], done: false }; paint(); }
+    const running = () => {
+      const [nums] = ROUNDS[game.r]; let a = nums[0];
+      game.ops.forEach((o, i) => { a = calc(a, nums[i + 1], o); });
+      return a;
+    };
     function paintGame() {
-      const [digits, target] = ROUNDS[game.r];
+      const [nums, target] = ROUNDS[game.r];
       m.textContent = (game.r + 1) + '/' + ROUNDS.length;
-      tg.textContent = '→ ' + target;
-      v.textContent = game.acc != null ? fmt(game.acc).replace('.', ',') : '0';
+      tg.textContent = '= ' + target;
+      let expr = String(nums[0]);
+      for (let i = 1; i < nums.length; i++) expr += ' ' + (game.ops[i - 1] ? SIGN[game.ops[i - 1]] : '_') + ' ' + nums[i];
+      v.textContent = expr;
+      dispEl.style.fontSize = nums.length > 4 ? '27px' : nums.length > 3 ? '32px' : '40px';
+      rt.textContent = game.ops.length ? '= ' + fmt(running()).replace('.', ',') : '';
       $$('.ck', el).forEach(b => {
-        const k = b.dataset.k; let on = false;
-        if (/^\d$/.test(k)) on = digits.includes(+k) && !game.used.has(+k) && (game.acc == null || game.op != null);
-        else if ('+-*/'.includes(k)) on = game.acc != null;
-        else if (k === 'C') on = true;
+        const k = b.dataset.k, on = !game.done && ('+-*/'.includes(k) || k === 'C');
         b.classList.toggle('off', !on);
-        b.classList.toggle('lit', /^\d$/.test(k) && on);
-        b.classList.toggle('on', '+-*/'.includes(k) && game.op === k);
+        b.classList.remove('lit', 'on');
       });
     }
     function paint() {
       if (game) { paintGame(); return; }
       $$('.ck', el).forEach(b => b.classList.remove('off', 'lit'));
-      tg.textContent = '';
+      tg.textContent = ''; rt.textContent = '';
       v.textContent = disp.replace('.', ',');
       dispEl.style.fontSize = disp.length > 8 ? '40px' : '54px';
-      m.textContent = (mem || !solved || solved) ? 'm' : '';
+      m.textContent = 'm';
       $$('.ck.op', el).forEach(b => b.classList.toggle('on', fresh && op === b.dataset.k));
     }
     function gameKey(k) {
-      const [digits, target] = ROUNDS[game.r];
+      const [nums, target] = ROUNDS[game.r];
       if (k === 'C') { startRound(game.r); return; }
-      if ('+-*/'.includes(k)) { game.op = k; paintGame(); return; }
-      if (!/^\d$/.test(k)) return;
-      // Al pulsar la cifra, el resultado sale en el momento (como una calculadora real)
-      game.acc = game.acc == null ? +k : calc(game.acc, +k, game.op);
-      game.op = null; game.used.add(+k);
-      paintGame();
-      if (Math.abs(game.acc - target) < 1e-9) {
+      if (!'+-*/'.includes(k) || game.ops.length >= nums.length - 1) return;
+      game.ops.push(k);
+      if (game.ops.length < nums.length - 1) { paintGame(); return; }
+      game.done = true; paintGame();
+      const g = game;
+      if (Math.abs(running() - target) < 1e-9) {
         click(1318, .12, .06); dispEl.classList.add('ok');
-        const g = game; game.done = true;
-        $$('.ck', el).forEach(b => b.classList.add('off'));
         setTimeout(() => {
           dispEl.classList.remove('ok');
           if (game !== g) return;
           if (g.r + 1 < ROUNDS.length) startRound(g.r + 1);
           else { game = null; solved = true; store.set('calc', true); disp = secret(); fresh = true; [0, 140, 280].forEach((d, i) => setTimeout(() => click([988, 1318, 1760][i], .12, .05), d)); paint(); }
         }, 900);
-      } else if (game.used.size === digits.length) {
-        // Sin cifras y sin llegar: se repite la ronda
+      } else {
         click(110, .35, .08); dispEl.classList.remove('shake'); void dispEl.offsetWidth; dispEl.classList.add('shake');
-        $$('.ck', el).forEach(b => b.classList.add('off'));
-        const g = game; setTimeout(() => { if (game === g) startRound(g.r); }, 900);
+        setTimeout(() => { if (game === g) startRound(g.r); }, 1000);
       }
     }
 
