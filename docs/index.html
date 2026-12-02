@@ -396,6 +396,8 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Fecha del calendario que esconde algo (solo su huella)
+  dateHash: 'a6ajp5yyg1',
   // Número del primer paso de la prueba (solo su huella)
   callHash: '25dvn5i42vb',
   // El código no se guarda tal cual, sino su huella (hash). Para cambiarlo,
@@ -1375,25 +1377,76 @@ APPS.calendario = {
   build(el) {
     const nav = Nav(el);
     let view = new Date(); view.setDate(1);
-    const box = h(`<div style="background:#fff"></div>`);
+    let sel = new Date(); sel.setHours(0, 0, 0, 0);
+    const box = h(`<div style="background:#fff;min-height:100%"></div>`);
+    const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    // Eventos del día seleccionado (las fechas especiales solo se guardan como huella)
+    function eventsFor(d) {
+      if (hashCode(key(d)) === CONFIG.dateHash) return [['todo el día', 'prueba']];
+      return [];
+    }
     function draw() {
       const y = view.getFullYear(), mo = view.getMonth(), today = new Date();
       const first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate(), prevDays = new Date(y, mo, 0).getDate();
       let cells = '';
       for (let i = 0; i < 42; i++) {
         const n = i - first + 1, inM = n >= 1 && n <= days, num = inM ? n : n < 1 ? prevDays + n : n - days;
-        const isT = inM && n === today.getDate() && mo === today.getMonth() && y === today.getFullYear();
-        cells += `<div style="height:44px;border-right:1px solid #c6c9ce;border-bottom:1px solid #c6c9ce;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;${isT ? 'background:linear-gradient(#5b9cf0,#2462cc);color:#fff;text-shadow:0 -1px 0 #123;box-shadow:inset 0 0 0 1px #1a4ea8' : inM ? 'color:#2e3a4a;background:linear-gradient(#e6e8eb,#d6d9de)' : 'color:#9aa0a8;background:linear-gradient(#f1f2f4,#e9eaec)'}">${num}</div>`;
+        const date = new Date(y, mo, n);
+        const isT = inM && date.toDateString() === today.toDateString(), isS = inM && date.toDateString() === sel.toDateString();
+        const st = isS ? 'background:linear-gradient(#5b9cf0,#2462cc);color:#fff;text-shadow:0 -1px 0 #123;box-shadow:inset 0 0 0 1px #1a4ea8'
+          : isT ? 'background:linear-gradient(#8fa1bb,#6c7f9c);color:#fff;text-shadow:0 -1px 0 #345'
+          : inM ? 'color:#2e3a4a;background:linear-gradient(#e6e8eb,#d6d9de)' : 'color:#9aa0a8;background:linear-gradient(#f1f2f4,#e9eaec)';
+        cells += `<div data-day="${n}" style="height:44px;border-right:1px solid #c6c9ce;border-bottom:1px solid #c6c9ce;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;cursor:pointer;${st}">${num}</div>`;
       }
-      box.innerHTML = `<div style="height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:linear-gradient(#f6f7f8,#d0d4da);font-size:21px;font-weight:bold;color:#33414f;text-shadow:0 1px 0 #fff">
-        <button data-d="-1" style="font-size:22px;color:#55606d;padding:0 10px">◀&#xFE0E;</button>${cap(MESES[mo])} ${y}<button data-d="1" style="font-size:22px;color:#55606d;padding:0 10px">▶&#xFE0E;</button></div>
+      const ev = eventsFor(sel);
+      const evHTML = ev.length ? ev.map(([t, txt]) => `<div style="display:flex;align-items:center;height:44px;border-bottom:1px solid #e0e0e0;padding:0 10px;font-size:17px;font-weight:bold"><span style="width:90px;font-size:13px;color:#385487">${t}</span>${escapeHTML(txt)}</div>`).join('')
+        : '<div style="padding:14px;color:#999;font-size:15px;text-align:center;font-weight:bold">Sin eventos</div>';
+      box.innerHTML = `<div style="height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;background:linear-gradient(#f6f7f8,#d0d4da);font-size:21px;font-weight:bold;color:#33414f;text-shadow:0 1px 0 #fff">
+        <button data-d="-1" style="font-size:22px;color:#55606d;padding:0 12px">◀&#xFE0E;</button><button data-pick style="font-size:21px;font-weight:bold;color:#33414f;padding:6px 10px;border-radius:6px">${cap(MESES[mo])} ${y} <span style="font-size:12px;color:#55606d">▼&#xFE0E;</span></button><button data-d="1" style="font-size:22px;color:#55606d;padding:0 12px">▶&#xFE0E;</button></div>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);font-size:10px;font-weight:bold;color:#55606d;text-align:center;background:#d0d4da;padding-bottom:2px">${['lun','mar','mié','jue','vie','sáb','dom'].map(d => `<div>${d}</div>`).join('')}</div>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid #9ba1a9">${cells}</div>
-        <div style="padding:14px;color:#999;font-size:15px;text-align:center;font-weight:bold">Sin eventos</div>`;
+        <div class="list">${evHTML}</div>`;
     }
-    box.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { view.setMonth(view.getMonth() + +b.dataset.d); draw(); click(1400, .02, .03); } });
+    // Selector de mes y año: dos columnas que se desplazan
+    function picker() {
+      let py = view.getFullYear(), pm = view.getMonth();
+      const years = []; for (let a = 1970; a <= 2040; a++) years.push(a);
+      const sheet = h(`<div style="position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:flex-end">
+        <div style="background:linear-gradient(#b4c0d1,#8c9db6 50%,#7e90ab 51%,#6d84a2);height:44px;position:relative;display:flex;align-items:center;justify-content:center;border-top:1px solid #cfd7e1;border-bottom:1px solid #2d3642">
+          <button data-x class="nbtn show" style="left:6px">Cancelar</button><span style="color:#fff;font-weight:bold;font-size:17px;text-shadow:0 -1px 0 rgba(0,0,0,.45)">Ir a fecha</span><button data-ok class="nbtn show blue" style="right:6px">Aceptar</button></div>
+        <div style="display:flex;height:216px;background:linear-gradient(#2e3138,#15171b);padding:8px;gap:8px">
+          <div class="scroll pm" style="flex:1.4;background:#fff;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)">${MESES.map((m, k) => `<div data-m="${k}" style="height:40px;line-height:40px;padding-left:14px;font-size:20px;font-weight:bold;border-bottom:1px solid #eee">${cap(m)}</div>`).join('')}</div>
+          <div class="scroll py" style="flex:1;background:#fff;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)">${years.map(a => `<div data-y="${a}" style="height:40px;line-height:40px;text-align:center;font-size:20px;font-weight:bold;border-bottom:1px solid #eee">${a}</div>`).join('')}</div>
+        </div></div>`);
+      const paint = () => {
+        $$('[data-m]', sheet).forEach(d => { const on = +d.dataset.m === pm; d.style.background = on ? 'linear-gradient(#058cf5,#015fe6)' : ''; d.style.color = on ? '#fff' : '#222'; });
+        $$('[data-y]', sheet).forEach(d => { const on = +d.dataset.y === py; d.style.background = on ? 'linear-gradient(#058cf5,#015fe6)' : ''; d.style.color = on ? '#fff' : '#222'; });
+      };
+      const close = () => sheet.parentNode && sheet.parentNode.removeChild(sheet);
+      sheet.addEventListener('click', e => {
+        const m = e.target.closest('[data-m]'), yy = e.target.closest('[data-y]');
+        if (m) { pm = +m.dataset.m; paint(); click(1400, .02, .03); }
+        if (yy) { py = +yy.dataset.y; paint(); click(1400, .02, .03); }
+        if (e.target.closest('[data-x]') || e.target === sheet) close();
+        if (e.target.closest('[data-ok]')) { view = new Date(py, pm, 1); close(); draw(); }
+      });
+      el.append(sheet); paint();
+      $('.pm', sheet).scrollTop = Math.max(0, pm * 41 - 80);
+      $('.py', sheet).scrollTop = Math.max(0, (py - 1970) * 41 - 80);
+    }
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-d]');
+      if (b) { view.setMonth(view.getMonth() + +b.dataset.d); draw(); click(1400, .02, .03); return; }
+      if (e.target.closest('[data-pick]')) { click(1400, .02, .03); picker(); return; }
+      const c = e.target.closest('[data-day]');
+      if (c) {
+        sel = new Date(view.getFullYear(), view.getMonth(), +c.dataset.day);
+        if (sel.getMonth() !== view.getMonth()) view = new Date(sel.getFullYear(), sel.getMonth(), 1);
+        draw(); click(1400, .02, .03);
+      }
+    });
     draw();
-    nav.push({ title: 'Calendario', el: box, right: { label: 'Hoy', fn: () => { view = new Date(); view.setDate(1); draw(); } } });
+    nav.push({ title: 'Calendario', el: box, right: { label: 'Hoy', fn: () => { view = new Date(); view.setDate(1); sel = new Date(); sel.setHours(0, 0, 0, 0); draw(); } } });
   }
 };
 
@@ -1543,7 +1596,7 @@ APPS.telefono = {
         later(() => {
           tone.stop(); let s2 = 0; p.textContent = '0:00';
           const iv = setInterval(() => { s2++; p.textContent = '0:0' + s2; }, 1000); timers.push(iv);
-          later(() => { clearInterval(iv); end(); later(() => receiveSMS(d, 'prueba'), 3500); }, 4200);
+          later(() => { clearInterval(iv); end(); later(() => receiveSMS(d, '26/04/04'), 3500); }, 4200);
         }, 7000);
       } else {
         later(() => end('llamada fallida'), 5200);
