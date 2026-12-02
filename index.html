@@ -321,6 +321,11 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .chrono .bts button{flex:1;height:46px;border-radius:8px;color:#fff;font-size:18px;font-weight:bold}
 .bt-g{background:linear-gradient(#7fdc6a,#3ea52a 50%,#2f9a1d 51%)}.bt-r{background:linear-gradient(#ff7b6b,#d8261a 50%,#c51a10 51%)}.bt-n{background:linear-gradient(#777,#444 50%,#383838 51%)}
 .chrono .laps{flex:1;background:#fff;color:#000}
+.chrono .t.combo{font-size:38px;font-weight:bold;letter-spacing:3px;color:#ffd27a}
+.chrono .tpick{flex:1;display:flex;gap:8px;padding:0 12px 4px;min-height:0}
+.chrono .tpick .scroll{flex:1;background:#fff;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.chrono .tpick .scroll div{height:38px;line-height:38px;text-align:center;font-size:19px;font-weight:bold;color:#222;border-bottom:1px solid #eee}
+.chrono .tpick .scroll div.on{background:linear-gradient(#058cf5,#015fe6);color:#fff}
 
 /* --- Safari --- */
 .safari{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
@@ -349,6 +354,14 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safe .sl{width:16px;height:16px;border-radius:50%;background:#4a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
 .safe .sl.on{background:#4cd964;box-shadow:0 0 10px #4cd964}
 .safe .sdial,.safe .spad{position:relative}
+.safe .sdrow{display:flex;align-items:center;gap:16px}
+.safe .sdial{touch-action:none;cursor:grab;border-radius:50%}
+.safe .sdial.done{filter:drop-shadow(0 0 6px #4cd964)}
+.safe .sdial.shake{animation:shake .45s}
+.safe .sdmark{position:absolute;left:50%;top:-7px;margin-left:-6px;border:6px solid transparent;border-top:9px solid #ff3b2f}
+.safe .shandle{width:62px;height:40px;border-radius:20px;font-size:14px;font-weight:bold;color:#2a2d31;background:linear-gradient(#f2f3f5,#9da1a8);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31}
+.safe .shandle:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31}
+.safe .shandle:disabled{opacity:.5}
 .safe .off{opacity:.45}
 .safe .sdtag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;font-size:12px;font-weight:bold;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .safe .skeys{display:flex;gap:8px;padding:10px;border-radius:10px;background:linear-gradient(#202327,#141619);box-shadow:inset 0 2px 5px rgba(0,0,0,.7)}
@@ -466,6 +479,10 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
    Código de desbloqueo actual: 0000  (ver CONFIG)
    ========================================================= */
 const CONFIG = {
+  // Temporizador de 2:47 y combinación del dial (cifrada / huellas)
+  comboEnc: '3b564c2b5d522c5d4f2e47',
+  timerHash: '1kr0m8v3t1s',
+  dialHash: 'pz5dpvt9op',
   // Número que lee la emisora (cifrado)
   melEnc: '5c48515f4b',
   melHash: '1zgqm367z0',
@@ -1818,11 +1835,66 @@ APPS.reloj = {
         nav.push({ title: 'Cronómetro', el: box, cls: 'noscroll' });
         return () => clearInterval(iv);
       } },
-      { label: 'Temporizador', icon: 'timer', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Temporizador', el: h('<div class="chrono"><div class="t">00:05:00</div><div class="bts"><button class="bt-g">Iniciar</button></div></div>') }); $('.bt-g', c).onclick = () => showAlert('Temporizador', 'El temporizador todavía no funciona.'); } },
+      { label: 'Temporizador', icon: 'timer', build(c) {
+        const nav = Nav(c, { style: 'black' });
+        const box = h(`<div class="chrono"><div class="t tmt"></div>
+          <div class="tpick"><div class="scroll tmin">${Array.from({ length: 60 }, (_, k) => `<div data-m="${k}">${k} min</div>`).join('')}</div><div class="scroll tsec">${Array.from({ length: 60 }, (_, k) => `<div data-s="${k}">${k} s</div>`).join('')}</div></div>
+          <div class="bts"><button class="bt-g tgo">Iniciar</button></div></div>`);
+        let m = TIMER.m, sec = TIMER.s;
+        const tEl = $('.tmt', box), go = $('.tgo', box), pick = $('.tpick', box);
+        const mmss = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+        function paint() {
+          $$('[data-m]', box).forEach(d => d.classList.toggle('on', +d.dataset.m === m));
+          $$('[data-s]', box).forEach(d => d.classList.toggle('on', +d.dataset.s === sec));
+          if (TIMER.end) { const left = Math.max(0, Math.ceil((TIMER.end - Date.now()) / 1000)); tEl.textContent = mmss(left); tEl.classList.remove('combo'); pick.style.display = 'none'; go.textContent = 'Cancelar'; go.className = 'bt-r tgo'; }
+          else if (TIMER.combo) { tEl.textContent = timerCombo(); tEl.classList.add('combo'); pick.style.display = ''; go.textContent = 'Iniciar'; go.className = 'bt-g tgo'; }
+          else { tEl.textContent = mmss(m * 60 + sec); tEl.classList.remove('combo'); pick.style.display = ''; go.textContent = 'Iniciar'; go.className = 'bt-g tgo'; }
+        }
+        pick.addEventListener('click', e => {
+          const a = e.target.closest('[data-m]'), b = e.target.closest('[data-s]');
+          if (a) m = +a.dataset.m; if (b) sec = +b.dataset.s;
+          if (a || b) { TIMER.m = m; TIMER.s = sec; TIMER.combo = false; click(1400, .02, .03); paint(); }
+        });
+        go.onclick = () => {
+          click(1200, .03, .04);
+          if (TIMER.end) { stopTimer(); }
+          else if (m * 60 + sec > 0) { startTimer(m * 60 + sec); }
+          paint();
+        };
+        nav.push({ title: 'Temporizador', el: box, cls: 'noscroll' });
+        setTimeout(() => { const om = $('[data-m].on', box), os = $('[data-s].on', box); if (om) $('.tmin', box).scrollTop = om.offsetTop - 50; if (os) $('.tsec', box).scrollTop = os.offsetTop - 50; }, 0);
+        TIMER.view = paint; paint();
+        const iv = setInterval(paint, 500);
+        return () => { clearInterval(iv); TIMER.view = null; };
+      } },
     ]);
     return () => { timers.forEach(clearInterval); stop(); };
   }
 };
+
+/* ---------- Temporizador (global, sigue contando fuera de la app) ----------
+   Con cualquier tiempo, al terminar avisa normal. Con 2:47 exactos (lo que dura la
+   canción del iPod) no avisa: muestra la combinación del dial de la Caja Fuerte. */
+const TIMER = { m: 1, s: 0, end: 0, total: 0, iv: null, combo: false, view: null };
+function timerCombo() { const k = 'reloj', e = CONFIG.comboEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; }
+function startTimer(total) {
+  stopTimer(); TIMER.total = total; TIMER.end = Date.now() + total * 1000; TIMER.combo = false;
+  TIMER.iv = setInterval(() => { if (Date.now() >= TIMER.end) finishTimer(); }, 250);
+}
+function stopTimer() { clearInterval(TIMER.iv); TIMER.iv = null; TIMER.end = 0; }
+function finishTimer() {
+  const special = hashCode('timer:' + TIMER.total) === CONFIG.timerHash;
+  stopTimer();
+  if (special) {
+    TIMER.combo = true;
+    [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
+    if (!TIMER.view) showAlert('Temporizador', timerCombo(), 'OK');
+  } else {
+    [0, 300, 600, 900].forEach(d => setTimeout(() => click(1760, .18, .07), d));
+    showAlert('Temporizador', 'Se ha acabado el tiempo.', 'OK');
+  }
+  if (TIMER.view) TIMER.view();
+}
 
 /* ---------- Tiempo ---------- */
 function wIcon(k) {
@@ -2181,14 +2253,46 @@ APPS.oye = {
 APPS.caja = {
   bar: 'black',
   build(el) {
-    let notasOk = store.get('cajaNotas', false), seq = [], busy = false;
+    let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), seq = [], busy = false;
     el.innerHTML = `<div class="safe">
-      <div class="slights"><span class="sl" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
-      <div class="sdial off"><svg viewBox="0 0 120 120" width="112" height="112">${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 5 ? 5 : 9}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text x="${60 + 38 * Math.sin(a)}" y="${64 - 38 * Math.cos(a)}" font-size="11" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t + '<circle cx="60" cy="60" r="16" fill="#3b3f45" stroke="#1d1f22"/>'; })()}</svg><span class="sdtag">Por hacer</span></div>
+      <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
+      <div class="sdrow"><div class="sdial ${dialOk ? 'done' : ''}"><svg viewBox="0 0 120 120" width="118" height="118"><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs><g class="sdrot">${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 4 ? 5 : 9}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text x="${60 + 38 * Math.sin(a)}" y="${64 - 38 * Math.cos(a)}" font-size="12" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t; })()}</g><circle cx="60" cy="60" r="17" fill="#3b3f45" stroke="#1d1f22"/><circle cx="56" cy="56" r="5" fill="#fff" opacity=".18"/></svg><span class="sdmark"></span></div><button class="shandle" ${dialOk ? 'disabled' : ''}>Abrir</button></div>
       <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"><svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="9" cy="18" rx="4.2" ry="3.1" transform="rotate(-20 9 18)"/><rect x="12" y="4" width="1.8" height="14"/><path d="M13.8 4c1 3 6 4 4.6 9.5C18 10 16 8.5 13.8 8.5z"/></svg></button>`).join('')}</div>
       <div class="spad off">${['1','2','3','4','5','6','7','8','9','','0',''].map(k => `<span>${k}</span>`).join('')}<span class="sdtag">Por hacer</span></div>
     </div>`;
     const keys = $$('.sk', el);
+    /* Dial: izquierda = sentido contrario a las agujas, derecha = sentido de las agujas.
+       Cada vez que cambias de sentido se apunta el número en el que paraste.
+       El tirador "Abrir" comprueba los giros hechos. */
+    (() => {
+      const dial = $('.sdial', el), rot = $('.sdrot', el), handle = $('.shandle', el);
+      let ang = 0, last = null, segDir = 0, segStart = 0, extreme = 0, steps = [], lastNum = 0;
+      const numAt = a => ((Math.round(-a / 36) % 10) + 10) % 10;
+      const pointerAng = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
+      const paint = () => rot.setAttribute('transform', `rotate(${ang} 60 60)`);
+      dial.addEventListener('pointerdown', e => { if (dialOk) return; last = pointerAng(e); dial.setPointerCapture(e.pointerId); e.preventDefault(); });
+      dial.addEventListener('pointermove', e => {
+        if (last == null) return;
+        const a = pointerAng(e); let d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; ang += d; paint();
+        const n = numAt(ang); if (n !== lastNum) { lastNum = n; click(2600, .012, .05); }
+        if (!segDir) { if (Math.abs(ang - segStart) > 8) { segDir = Math.sign(ang - segStart); extreme = ang; } }
+        else if (segDir > 0 ? ang > extreme : ang < extreme) extreme = ang;
+        else if (Math.abs(ang - extreme) > 14) { steps.push((segDir < 0 ? 'I' : 'D') + numAt(extreme)); segDir = -segDir; segStart = extreme; extreme = ang; }
+      });
+      const up = () => { last = null; };
+      dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
+      handle.onclick = () => {
+        if (dialOk) return;
+        const all = segDir ? [...steps, (segDir < 0 ? 'I' : 'D') + numAt(ang)] : steps.slice();
+        steps = []; segDir = 0; segStart = ang;
+        if (hashCode('dial:' + all.join('')) === CONFIG.dialHash) {
+          dialOk = true; store.set('cajaDial', true); dial.classList.add('done'); handle.disabled = true;
+          $('[data-l="0"]', el).classList.add('on'); click(300, .15, .1); setTimeout(() => click(1568, .25, .05), 150);
+        } else {
+          click(110, .35, .08); dial.classList.remove('shake'); void dial.offsetWidth; dial.classList.add('shake');
+        }
+      };
+    })();
     $('.skeys', el).addEventListener('click', e => {
       const b = e.target.closest('.sk'); if (!b || busy || notasOk) return;
       const n = +b.dataset.n; playNote(n); seq.push(n);
