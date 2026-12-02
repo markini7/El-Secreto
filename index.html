@@ -349,17 +349,21 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .radio .rtune:active{filter:brightness(.85)}
 .radio .rled{position:absolute;right:16px;top:14px;width:10px;height:10px;border-radius:50%;background:#7a4a0e;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
 .radio .rled.on{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}
-.safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
+.safe{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(#5b6067,#2b2e33);background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),linear-gradient(#5b6067,#2b2e33)}
 .safe .slights{display:flex;gap:22px;padding:8px 18px;border-radius:20px;background:linear-gradient(#22252a,#15171a);box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
 .safe .sl{width:16px;height:16px;border-radius:50%;background:#4a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
 .safe .sl.on{background:#4cd964;box-shadow:0 0 10px #4cd964}
 .safe .sdial,.safe .spad{position:relative}
-.safe .sdrow{display:flex;align-items:center;gap:16px}
-.safe .sdial{touch-action:none;cursor:grab;border-radius:50%}
+.safe .sdrow{display:flex;align-items:center;gap:14px}
+.safe .sdcol{display:flex;flex-direction:column;align-items:center;gap:8px}
+.safe .sarrow{width:52px;height:52px;border-radius:50%;background:linear-gradient(#f2f3f5,#9da1a8);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31;touch-action:manipulation}
+.safe .sarrow svg{width:26px;height:26px;fill:#2a2d31}
+.safe .sarrow:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31}
+.safe .sarrow:disabled{opacity:.4}
+.safe .sdial{border-radius:50%}
 .safe .sdial.done{filter:drop-shadow(0 0 6px #4cd964)}
 .safe .sdial.shake{animation:shake .45s}
-.safe .sdmark{position:absolute;left:50%;top:-7px;margin-left:-6px;border:6px solid transparent;border-top:9px solid #ff3b2f}
-.safe .shandle{width:62px;height:40px;border-radius:20px;font-size:14px;font-weight:bold;color:#2a2d31;background:linear-gradient(#f2f3f5,#9da1a8);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31}
+.safe .shandle{width:84px;height:32px;border-radius:16px;font-size:14px;font-weight:bold;color:#2a2d31;background:linear-gradient(#f2f3f5,#9da1a8);box-shadow:inset 0 0 0 1px #4a4e54,0 3px 0 #2a2d31}
 .safe .shandle:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #4a4e54,0 1px 0 #2a2d31}
 .safe .shandle:disabled{opacity:.5}
 .safe .off{opacity:.45}
@@ -372,7 +376,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .safe .sk.ok{background:linear-gradient(#a8f29b,#4cd964 55%,#2fb84a)}
 .safe .sk.bad{background:linear-gradient(#ff9a8f,#ff3b2f 55%,#d0261d)}
 .safe .spad{display:grid;grid-template-columns:repeat(3,52px);gap:6px}
-.safe .spad>span:not(.sdtag){height:30px;border-radius:5px;background:linear-gradient(#e9ebee,#a9adb3);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#2a2d31}
+.safe .spad>span:not(.sdtag){height:27px;border-radius:5px;background:linear-gradient(#e9ebee,#a9adb3);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#2a2d31}
 .radio .rgrill{flex:1;border-radius:10px;background:radial-gradient(circle,#0d0907 1.6px,transparent 1.8px) 0 0/9px 9px,linear-gradient(#2c2018,#18110c);box-shadow:inset 0 2px 8px rgba(0,0,0,.6)}
 .safari .pg.web{padding:0;text-align:left;color:#222;background:#f2f4f7;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .safari .web .wh{height:46px;display:flex;align-items:center;padding:0 14px;background:linear-gradient(#5d7fb8,#2f5596);color:#fff;font-size:20px;letter-spacing:.3px;text-shadow:0 -1px 0 rgba(0,0,0,.35)}
@@ -2256,42 +2260,54 @@ APPS.caja = {
     let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), seq = [], busy = false;
     el.innerHTML = `<div class="safe">
       <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl" data-l="2"></span></div>
-      <div class="sdrow"><div class="sdial ${dialOk ? 'done' : ''}"><svg viewBox="0 0 120 120" width="118" height="118"><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs><g class="sdrot">${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 4 ? 5 : 9}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text x="${60 + 38 * Math.sin(a)}" y="${64 - 38 * Math.cos(a)}" font-size="12" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t; })()}</g><circle cx="60" cy="60" r="17" fill="#3b3f45" stroke="#1d1f22"/><circle cx="56" cy="56" r="5" fill="#fff" opacity=".18"/></svg><span class="sdmark"></span></div><button class="shandle" ${dialOk ? 'disabled' : ''}>Abrir</button></div>
+      <div class="sdrow">
+        <button class="sarrow" data-dir="-1" aria-label="Girar a la izquierda" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button>
+        <div class="sdcol"><div class="sdial ${dialOk ? 'done' : ''}"><svg viewBox="0 0 120 120" width="104" height="104"><defs><radialGradient id="sdG" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset=".6" stop-color="#9da1a8"/><stop offset="1" stop-color="#5d6168"/></radialGradient></defs>${(() => { let t = '<circle cx="60" cy="60" r="56" fill="url(#sdG)" stroke="#2a2d31" stroke-width="2"/>'; for (let i = 0; i < 40; i++) t += `<rect x="59.4" y="6" width="1.2" height="${i % 4 ? 4 : 7}" fill="#2a2d31" transform="rotate(${i * 9} 60 60)"/>`; for (let n = 0; n < 10; n++) { const a = n * 36 * Math.PI / 180; t += `<text class="sdn" data-n="${n}" x="${60 + 42 * Math.sin(a)}" y="${65 - 42 * Math.cos(a)}" font-size="14" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#2a2d31">${n}</text>`; } return t; })()}<g class="sdrot"><path d="M57.5 60 L60 24 L62.5 60z" fill="#ff3b2f"/></g><circle cx="60" cy="60" r="18" fill="#3b3f45" stroke="#1d1f22"/><text class="sdcur" x="60" y="67" font-size="20" font-weight="bold" font-family="Helvetica,Arial" text-anchor="middle" fill="#fff">0</text></svg></div>
+        <button class="shandle" ${dialOk ? 'disabled' : ''}>Abrir</button></div>
+        <button class="sarrow" data-dir="1" aria-label="Girar a la derecha" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M9 5l8 7-8 7z"/></svg></button>
+      </div>
       <div class="skeys">${[0, 1, 2, 3, 4].map(i => `<button class="sk ${notasOk ? 'ok' : ''}" data-n="${i}"><svg viewBox="0 0 24 24" width="22" height="22"><ellipse cx="9" cy="18" rx="4.2" ry="3.1" transform="rotate(-20 9 18)"/><rect x="12" y="4" width="1.8" height="14"/><path d="M13.8 4c1 3 6 4 4.6 9.5C18 10 16 8.5 13.8 8.5z"/></svg></button>`).join('')}</div>
       <div class="spad off">${['1','2','3','4','5','6','7','8','9','','0',''].map(k => `<span>${k}</span>`).join('')}<span class="sdtag">Por hacer</span></div>
     </div>`;
     const keys = $$('.sk', el);
-    /* Dial: izquierda = sentido contrario a las agujas, derecha = sentido de las agujas.
-       Cada vez que cambias de sentido se apunta el número en el que paraste.
-       El tirador "Abrir" comprueba los giros hechos. */
+    /* Dial: la flecha izquierda gira la aguja en sentido contrario a las agujas del reloj
+       (números bajando) y la derecha en el sentido de las agujas (números subiendo).
+       Cada vez que cambias de flecha se apunta el número en el que estabas.
+       "Abrir" comprueba los giros hechos y empieza de cero. */
     (() => {
-      const dial = $('.sdial', el), rot = $('.sdrot', el), handle = $('.shandle', el);
-      let ang = 0, last = null, segDir = 0, segStart = 0, extreme = 0, steps = [], lastNum = 0;
-      const numAt = a => ((Math.round(-a / 36) % 10) + 10) % 10;
-      const pointerAng = e => { const r = dial.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
-      const paint = () => rot.setAttribute('transform', `rotate(${ang} 60 60)`);
-      dial.addEventListener('pointerdown', e => { if (dialOk) return; last = pointerAng(e); dial.setPointerCapture(e.pointerId); e.preventDefault(); });
-      dial.addEventListener('pointermove', e => {
-        if (last == null) return;
-        const a = pointerAng(e); let d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a; ang += d; paint();
-        const n = numAt(ang); if (n !== lastNum) { lastNum = n; click(2600, .012, .05); }
-        if (!segDir) { if (Math.abs(ang - segStart) > 8) { segDir = Math.sign(ang - segStart); extreme = ang; } }
-        else if (segDir > 0 ? ang > extreme : ang < extreme) extreme = ang;
-        else if (Math.abs(ang - extreme) > 14) { steps.push((segDir < 0 ? 'I' : 'D') + numAt(extreme)); segDir = -segDir; segStart = extreme; extreme = ang; }
+      const dial = $('.sdial', el), rot = $('.sdrot', el), cur = $('.sdcur', el), handle = $('.shandle', el);
+      let pos = 0, segDir = 0, steps = [], holdT = null, rep = null;
+      const paint = () => {
+        rot.setAttribute('transform', `rotate(${pos * 36} 60 60)`); cur.textContent = pos;
+        $$('.sdn', el).forEach(t => t.setAttribute('fill', +t.dataset.n === pos ? '#c0261b' : '#2a2d31'));
+      };
+      const step = dir => {
+        if (dialOk) return;
+        if (segDir && dir !== segDir) steps.push((segDir < 0 ? 'I' : 'D') + pos);
+        segDir = dir; pos = (pos + dir + 10) % 10; click(2600, .015, .06); paint();
+      };
+      const stopHold = () => { clearTimeout(holdT); clearInterval(rep); holdT = rep = null; };
+      $$('.sarrow', el).forEach(b => {
+        b.addEventListener('pointerdown', e => {
+          e.preventDefault(); if (b.disabled) return;
+          const dir = +b.dataset.dir; step(dir); stopHold();
+          holdT = setTimeout(() => { rep = setInterval(() => step(dir), 140); }, 420);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stopHold));
       });
-      const up = () => { last = null; };
-      dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
       handle.onclick = () => {
         if (dialOk) return;
-        const all = segDir ? [...steps, (segDir < 0 ? 'I' : 'D') + numAt(ang)] : steps.slice();
-        steps = []; segDir = 0; segStart = ang;
+        const all = segDir ? [...steps, (segDir < 0 ? 'I' : 'D') + pos] : steps.slice();
+        steps = []; segDir = 0;
         if (hashCode('dial:' + all.join('')) === CONFIG.dialHash) {
-          dialOk = true; store.set('cajaDial', true); dial.classList.add('done'); handle.disabled = true;
+          dialOk = true; store.set('cajaDial', true); dial.classList.add('done');
+          handle.disabled = true; $$('.sarrow', el).forEach(b => b.disabled = true);
           $('[data-l="0"]', el).classList.add('on'); click(300, .15, .1); setTimeout(() => click(1568, .25, .05), 150);
         } else {
           click(110, .35, .08); dial.classList.remove('shake'); void dial.offsetWidth; dial.classList.add('shake');
         }
       };
+      paint();
     })();
     $('.skeys', el).addEventListener('click', e => {
       const b = e.target.closest('.sk'); if (!b || busy || notasOk) return;
