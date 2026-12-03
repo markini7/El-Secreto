@@ -326,6 +326,16 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 .chrono .tpick .scroll{flex:1;background:#fff;border-radius:6px;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
 .chrono .tpick .scroll div{height:38px;line-height:38px;text-align:center;font-size:19px;font-weight:bold;color:#222;border-bottom:1px solid #eee}
 .chrono .tpick .scroll div.on{background:linear-gradient(#058cf5,#015fe6);color:#fff}
+.chrono .tgame{height:34px;display:flex;align-items:center;justify-content:center;gap:10px;background:#0e0e0e;font-size:15px;font-weight:bold;letter-spacing:2px;color:#ffd27a}
+.chrono .tgame i{width:9px;height:9px;border-radius:50%;background:#444}.chrono .tgame i.ok{background:#ffd27a}
+.chrono .bts button.bt-n{background:linear-gradient(#8a8f98,#5d626b 50%,#50555e 51%)}
+.chrono .tpick .scroll.pulled{animation:pulled .35s}
+.chrono .tpick .scroll.stuck{animation:shake .4s}
+.chrono .t.win{color:#ffd27a;font-weight:bold}
+@keyframes pulled{0%{box-shadow:inset 0 0 0 3px #ffd27a}100%{box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}}
+.player .art.chrono{display:flex;flex-direction:column;height:300px}
+.player .art.chrono .t{height:150px;font-size:64px}
+.player .art.chrono .bts{padding:14px 12px}
 
 /* --- Safari --- */
 .safari{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
@@ -1911,34 +1921,56 @@ APPS.reloj = {
         const nav = Nav(c, { style: 'black' });
         const box = h(`<div class="chrono"><div class="t tmt"></div>
           <div class="tpick"><div class="scroll tmin">${Array.from({ length: 60 }, (_, k) => `<div data-m="${k}">${k} min</div>`).join('')}</div><div class="scroll tsec">${Array.from({ length: 60 }, (_, k) => `<div data-s="${k}">${k} s</div>`).join('')}</div></div>
-          <div class="bts"><button class="bt-g tgo">Iniciar</button></div></div>`);
+          <div class="tgame" style="display:none"></div>
+          <div class="bts"><button class="bt-g tgo">Iniciar</button><button class="bt-n trst" style="display:none">Reiniciar</button></div></div>`);
         let m = TIMER.m, sec = TIMER.s;
-        const tEl = $('.tmt', box), go = $('.tgo', box), pick = $('.tpick', box);
+        const tEl = $('.tmt', box), go = $('.tgo', box), pick = $('.tpick', box), gEl = $('.tgame', box), rst = $('.trst', box);
+        // Centra en su rueda el valor elegido
+        const scrollTo = (w, v, instant) => { const d = $(`[data-${w}="${v}"]`, box), wh = $(w === 'm' ? '.tmin' : '.tsec', box); if (!d) return; wh.scrollTo({ top: wh.scrollTop + d.getBoundingClientRect().top - wh.getBoundingClientRect().top - (wh.clientHeight - d.offsetHeight) / 2, behavior: instant ? 'auto' : 'smooth' }); };
         const mmss = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
         function paint() {
           $$('[data-m]', box).forEach(d => d.classList.toggle('on', +d.dataset.m === m));
           $$('[data-s]', box).forEach(d => d.classList.toggle('on', +d.dataset.s === sec));
+          const G = TIMER.game;
+          gEl.style.display = G ? '' : 'none'; rst.style.display = G ? '' : 'none';
+          if (G) {
+            $$('[data-m]', box).forEach(d => d.classList.toggle('on', +d.dataset.m === G.m));
+            $$('[data-s]', box).forEach(d => d.classList.toggle('on', +d.dataset.s === G.s));
+            const won = TIMER_GAME.parts().slice(0, G.r);
+            gEl.innerHTML = TIMER_ROUNDS.map((_, i) => `<i class="${i < G.r ? 'ok' : ''}"></i>`).join('') + (won.length ? '&nbsp;' + won.join(' ') : '');
+            tEl.classList.remove('combo'); tEl.classList.toggle('win', !!G.win);
+            tEl.textContent = G.win ? G.win : mmss(G.m * 60 + G.s);
+            pick.style.display = ''; go.textContent = 'Salir'; go.className = 'bt-r tgo';
+            return;
+          }
+          tEl.classList.remove('win');
           if (TIMER.end) { const left = Math.max(0, Math.ceil((TIMER.end - Date.now()) / 1000)); tEl.textContent = mmss(left); tEl.classList.remove('combo'); pick.style.display = 'none'; go.textContent = 'Cancelar'; go.className = 'bt-r tgo'; }
           else if (TIMER.combo) { tEl.textContent = timerCombo(); tEl.classList.add('combo'); pick.style.display = ''; go.textContent = 'Iniciar'; go.className = 'bt-g tgo'; }
           else { tEl.textContent = mmss(m * 60 + sec); tEl.classList.remove('combo'); pick.style.display = ''; go.textContent = 'Iniciar'; go.className = 'bt-g tgo'; }
         }
         pick.addEventListener('click', e => {
           const a = e.target.closest('[data-m]'), b = e.target.closest('[data-s]');
+          if (TIMER.game) { if (a || b) TIMER_GAME.turn(a ? 'm' : 's', +(a || b).dataset[a ? 'm' : 's'], box, paint, scrollTo); return; }
           if (a) m = +a.dataset.m; if (b) sec = +b.dataset.s;
           if (a || b) { TIMER.m = m; TIMER.s = sec; TIMER.combo = false; click(1400, .02, .03); paint(); }
         });
         go.onclick = () => {
           click(1200, .03, .04);
+          if (TIMER.game) { TIMER.game = null; TIMER.m = m; TIMER.s = sec; paint(); scrollTo('m', m); scrollTo('s', sec); return; }
           if (TIMER.end) { stopTimer(); }
           else if (hashCode('timer:' + (m * 60 + sec)) === CONFIG.timerHash) {
-            // Con 2:47 no hace falta esperar: sale la combinación al momento
-            TIMER.combo = true; [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
+            // Con 2:47 no hay que esperar: el temporizador se convierte en el minijuego de las
+            // ruedas enganchadas. Una vez resuelto, sale la combinación al momento.
+            if (store.get('tmRonda', 0) >= TIMER_ROUNDS.length) { TIMER.combo = true; TIMER_GAME.chime(); }
+            else { TIMER_GAME.start(m, sec); paint(); scrollTo('m', TIMER.game.m); scrollTo('s', TIMER.game.s); return; }
           }
           else if (m * 60 + sec > 0) { startTimer(m * 60 + sec); }
           paint();
         };
+        rst.onclick = () => { if (!TIMER.game) return; click(1200, .03, .04); TIMER_GAME.reset(); paint(); scrollTo('m', TIMER.game.m); scrollTo('s', TIMER.game.s); };
         nav.push({ title: 'Temporizador', el: box, cls: 'noscroll' });
-        setTimeout(() => { const om = $('[data-m].on', box), os = $('[data-s].on', box); if (om) $('.tmin', box).scrollTop = om.offsetTop - 50; if (os) $('.tsec', box).scrollTop = os.offsetTop - 50; }, 0);
+        if (TIMER.game) { paint(); }
+        setTimeout(() => { scrollTo('m', TIMER.game ? TIMER.game.m : m, true); scrollTo('s', TIMER.game ? TIMER.game.s : sec, true); }, 0);
         TIMER.view = paint; paint();
         const iv = setInterval(paint, 500);
         return () => { clearInterval(iv); TIMER.view = null; };
@@ -1951,8 +1983,45 @@ APPS.reloj = {
 /* ---------- Temporizador (global, sigue contando fuera de la app) ----------
    Con cualquier tiempo, al terminar avisa normal. Con 2:47 exactos (lo que dura la
    canción del iPod) no avisa: muestra la combinación del dial de la Caja Fuerte. */
-const TIMER = { m: 1, s: 0, end: 0, total: 0, iv: null, combo: false, view: null };
+const TIMER = { m: 1, s: 0, end: 0, total: 0, iv: null, combo: false, view: null, game: null };
 function timerCombo() { const k = 'reloj', e = CONFIG.comboEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; }
+/* Minijuego de las ruedas enganchadas: hay que llevar el temporizador a 0:00, pero al
+   mover una rueda la otra se mueve también. Cada ronda tiene su enganche:
+   bajar 1 minuto suma "a" segundos; bajar 1 segundo suma "b" minutos (subir, al revés).
+   Una rueda no se mueve si la otra se saldría de 0-59. La 1ª ronda empieza en el tiempo
+   que has puesto. Cada ronda ganada enseña un giro de la combinación del dial. */
+const TIMER_ROUNDS = [{ a: 5, b: 0 }, { start: [3, 40], a: 0, b: 1 }, { start: [7, 15], a: 10, b: 0 }, { start: [2, 30], a: -3, b: 1 }];
+const TIMER_GAME = {
+  parts: () => timerCombo().split(' '),
+  chime() { [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d)); },
+  start(m, s) { const r = store.get('tmRonda', 0); TIMER.combo = false; TIMER.game = { r, first: [m, s] }; this.reset(); },
+  reset() { const G = TIMER.game, R = TIMER_ROUNDS[G.r]; [G.m, G.s] = R.start || G.first; G.win = null; G.busy = false; },
+  turn(w, target, box, paint, scrollTo) {
+    const G = TIMER.game; if (!G || G.busy) return;
+    const R = TIMER_ROUNDS[G.r]; let moved = 0, stuck = false;
+    while ((w === 'm' ? G.m : G.s) !== target) {
+      const dir = target < (w === 'm' ? G.m : G.s) ? -1 : 1;
+      const M = w === 'm' ? G.m + dir : G.m - dir * R.b, S = w === 's' ? G.s + dir : G.s - dir * R.a;
+      if (M < 0 || M > 59 || S < 0 || S > 59) { stuck = true; break; }
+      G.m = M; G.s = S; moved++;
+    }
+    const other = $(w === 'm' ? '.tsec' : '.tmin', box), own = $(w === 'm' ? '.tmin' : '.tsec', box);
+    if (moved) { click(1400, .02, .03); if ((w === 'm' ? R.a : R.b)) { other.classList.remove('pulled'); void other.offsetWidth; other.classList.add('pulled'); } }
+    if (stuck) { click(110, .25, .06); own.classList.remove('stuck'); void own.offsetWidth; own.classList.add('stuck'); }
+    paint(); scrollTo('m', G.m); scrollTo('s', G.s);
+    if (G.m === 0 && G.s === 0) {
+      G.busy = true; G.win = this.parts()[G.r]; this.chime(); paint();
+      setTimeout(() => {
+        if (TIMER.game !== G) return;
+        G.r++; store.set('tmRonda', G.r);
+        if (G.r >= TIMER_ROUNDS.length) { TIMER.game = null; TIMER.combo = true; }
+        else this.reset();
+        if (TIMER.view) TIMER.view();
+        if (TIMER.game) { scrollTo('m', G.m); scrollTo('s', G.s); }
+      }, 1800);
+    }
+  }
+};
 function startTimer(total) {
   stopTimer(); TIMER.total = total; TIMER.end = Date.now() + total * 1000; TIMER.combo = false;
   TIMER.iv = setInterval(() => { if (Date.now() >= TIMER.end) finishTimer(); }, 250);
@@ -2568,30 +2637,27 @@ APPS.caja = {
 /* ---------- iPod ---------- */
 APPS.ipod = {
   /* Una sola canción, "Cuenta atrás" (2:47). Al reproducirla solo suena un tic-tac,
-     y el tiempo que queda se ve bajar como una cuenta atrás. */
+     y la carátula es la pantalla del Temporizador contando hacia atrás. */
   build(el) {
     const SONG = { t: 'Cuenta atrás', a: 'Desconocido', d: 167 };
     let iv = null, pos = 0, playing = false;
     const mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+    const tm = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(Math.floor(x % 60)).padStart(2, '0');
     function tick() {
       // tic (agudo) en los segundos pares, tac (grave) en los impares
       if (pos % 2 === 0) click(2400, .025, .09); else click(1500, .03, .09);
     }
     function player(nav) {
       const box = h(`<div class="player">
-        <svg class="art" viewBox="0 0 320 300"><defs><linearGradient id="ipA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f36"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient></defs>
-          <rect width="320" height="300" fill="url(#ipA)"/>
-          <circle cx="160" cy="150" r="82" fill="none" stroke="#c9ccd1" stroke-width="6"/><rect x="150" y="54" width="20" height="14" rx="3" fill="#c9ccd1"/>
-          ${Array.from({ length: 60 }, (_, k) => `<rect x="159" y="74" width="2" height="${k % 5 ? 5 : 11}" fill="#c9ccd1" transform="rotate(${k * 6} 160 150)"/>`).join('')}
-          <rect class="iph" x="158.5" y="84" width="3" height="68" rx="1.5" fill="#ff3b2f" transform="rotate(0 160 150)"/><circle cx="160" cy="150" r="6" fill="#ff3b2f"/></svg>
+        <div class="art chrono"><div class="t ipt">${tm(SONG.d)}</div><div class="bts"><button class="bt-r" tabindex="-1">Cancelar</button></div></div>
         <div class="ctr">
           <div class="ptime"><span class="pe">0:00</span><div class="prog"><i></i></div><span class="pr">-${mmss(SONG.d)}</span></div>
           <div class="ctl"><svg viewBox="0 0 24 24" data-a="p"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg><svg viewBox="0 0 24 24" data-a="t"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg viewBox="0 0 24 24" data-a="n"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></div>
         </div></div>`);
-      const bar = $('.prog i', box), pe = $('.pe', box), pr = $('.pr', box), hand = $('.iph', box), tbtn = $('[data-a="t"]', box);
+      const bar = $('.prog i', box), pe = $('.pe', box), pr = $('.pr', box), ipt = $('.ipt', box), tbtn = $('[data-a="t"]', box);
       const paint = () => {
         bar.style.width = (pos / SONG.d * 100) + '%'; pe.textContent = mmss(pos); pr.textContent = '-' + mmss(SONG.d - pos);
-        hand.setAttribute('transform', `rotate(${-pos * 6} 160 150)`);
+        ipt.textContent = tm(SONG.d - pos);
         tbtn.innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M7 5l12 7-12 7z"/>';
       };
       const play = () => {
