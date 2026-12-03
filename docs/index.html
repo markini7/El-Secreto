@@ -570,7 +570,20 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(
 // Bloquear el zoom de Safari (pellizcar y doble toque)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 let lastTouchEnd = 0;
-document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouchEnd < 300 && !e.target.closest('input,textarea')) e.preventDefault(); lastTouchEnd = now; }, { passive: false });
+// Al cancelar el doble toque (para que no haga zoom) Safari también se come el clic,
+// así que lo lanzamos a mano: los toques rápidos seguidos cuentan todos.
+let touchX = 0, touchY = 0, touchMoved = false;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; touchX = t.clientX; touchY = t.clientY; touchMoved = false; }, { passive: true });
+document.addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.abs(t.clientX - touchX) > 10 || Math.abs(t.clientY - touchY) > 10) touchMoved = true; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 300 && !e.target.closest('input,textarea')) {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    if (!touchMoved && t) { const el = document.elementFromPoint(t.clientX, t.clientY) || e.target; el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY })); }
+  }
+  lastTouchEnd = now;
+}, { passive: false });
 
 /* ---------- Sonidos sencillos ---------- */
 let actx;
@@ -2176,13 +2189,18 @@ APPS.camara = {
 APPS.videos = {
   bar: 'black',
   build(el) {
+    // Con Wi-Fi no sale "sin conexión": el servicio ya no existe (sin contenido nuevo que despiste)
+    const online = !!(settings.wifi && settings.wifiNet);
+    const msg = full => online
+      ? '<div class="empty" style="font-size:17px">Servicio no disponible.' + (full ? '<br><span style="font-weight:normal;font-size:14px">Este servicio ya no está disponible en este dispositivo.</span>' : '') + '</div>'
+      : '<div class="empty" style="font-size:17px">No se puede conectar.' + (full ? '<br><span style="font-weight:normal;font-size:14px">Comprueba tu conexión a Internet.</span>' : '') + '</div>';
     const stop = Tabs(el, [
-      { label: 'Destacados', icon: 'star', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Destacados', el: h('<div class="empty" style="font-size:17px">No se puede conectar.<br><span style="font-weight:normal;font-size:14px">Comprueba tu conexión a Internet.</span></div>') }); } },
-      { label: 'Más vistos', icon: 'list', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Más vistos', el: h('<div class="empty" style="font-size:17px">No se puede conectar.</div>') }); } },
+      { label: 'Destacados', icon: 'star', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Destacados', el: h(msg(true)) }); } },
+      { label: 'Más vistos', icon: 'list', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Más vistos', el: h(msg(false)) }); } },
       { label: 'Favoritos', icon: 'tv', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Favoritos', el: h('<div class="empty">Sin favoritos</div>') }); } },
       { label: 'Más', icon: 'more', build(c) { const nav = Nav(c, { style: 'black' }); nav.push({ title: 'Más', el: listEl([{ label: 'Recientes', onClick: () => {} }, { label: 'Buscar', onClick: () => {} }, { label: 'Historial', onClick: () => {} }]) }); } },
     ]);
-    setTimeout(() => state.app && state.app.el === el && showAlert('No se puede conectar', 'No hay conexión a Internet.'), 500);
+    setTimeout(() => state.app && state.app.el === el && (online ? showAlert('Servicio no disponible', 'Este servicio ya no está disponible en este dispositivo.') : showAlert('No se puede conectar', 'No hay conexión a Internet.')), 500);
     return stop;
   }
 };
