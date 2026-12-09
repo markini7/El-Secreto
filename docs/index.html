@@ -102,6 +102,19 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 @keyframes shake{0%,100%{transform:none}15%{transform:translateX(-14px)}30%{transform:translateX(12px)}45%{transform:translateX(-9px)}60%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
 .pbox{width:61px;height:54px;border-radius:6px;background:linear-gradient(#e6e6e6,#fff 40%);box-shadow:inset 0 2px 4px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 .pbox.f::after{content:"";width:14px;height:14px;border-radius:50%;background:#111}
+#passHint{display:none;position:absolute;right:10px;top:10px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:bold;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+#pass.hint #passHint{display:block}
+.hsheet{position:absolute;inset:0;z-index:170;display:flex;flex-direction:column;background:#c5ccd4}
+.hsheet .hscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.hbody{padding:11px 12px;font-size:16px;line-height:21px;color:#222;font-weight:normal;-webkit-user-select:text;user-select:text}
+.hlab{display:block;font-size:12px;font-weight:bold;color:#7a8394;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.hbtnw{padding:4px 9px 10px}
+.hbtn{width:100%;min-height:44px;border-radius:9px;color:#fff;font-size:16px;font-weight:bold;text-shadow:0 -1px 0 rgba(0,0,0,.35);background:linear-gradient(#7fa6ea,#3f72d6 50%,#2d62ca 51%,#3066cf);box-shadow:inset 0 0 0 1px #24539e}
+.hbtn.sure{background:linear-gradient(#ff8a7a,#d8261a 50%,#c51a10 51%);box-shadow:inset 0 0 0 1px #8e140c}
+.hbtn:disabled{opacity:.45}
+.hwrap{min-height:100%;display:flex;flex-direction:column}.hwrap>.grouped{flex:1}
+.hok{color:#2e8b2e;font-size:20px;margin-left:auto}
+.scpen{font:bold 11px Helvetica,Arial;letter-spacing:1px;color:#9a5a54;text-align:center;line-height:15px}
 #passMsg{margin-top:18px;font-size:14px;font-weight:bold;color:#ff8a80;min-height:18px}
 #pass.disabled .pbox{opacity:.35}
 #pass.disabled .key:not(.dark){opacity:.45;pointer-events:none}
@@ -487,6 +500,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 
       <div id="pass">
         <div id="passTop">
+          <button id="passHint">¿Pista?</button>
           <div id="passTitle">Introduzca el código</div>
           <div id="passBoxes"><div class="pbox"></div><div class="pbox"></div><div class="pbox"></div><div class="pbox"></div></div>
           <div id="passMsg"></div>
@@ -1054,6 +1068,7 @@ function checkCode() {
   const bx = $('#passBoxes'); bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
   if (navigator.vibrate) navigator.vibrate(200);
   $('#passMsg').textContent = fails === 1 ? '1 intento fallido' : `${fails} intentos fallidos`;
+  if (fails >= 3) $('#pass').classList.add('hint');
   code = ''; setTimeout(drawBoxes, 250);
   const m = lockMinutes(fails);
   if (m) { lockUntil = Date.now() + m * 60000; store.set('lockUntil', lockUntil); setTimeout(updateDisabled, 450); }
@@ -1076,7 +1091,7 @@ setInterval(playTick, 1000);
 document.addEventListener('visibilitychange', () => { PLAY.last = 0; });
 function finishPlay() {
   let f = store.get('tiempoFinal', 0);
-  if (!f) { playTick(); f = Math.max(PLAY.total, 1); store.set('tiempoFinal', f); }
+  if (!f) { playTick(); f = Math.max(PLAY.total, 1); store.set('penalFinal', livePenalty()); store.set('tiempoFinal', f); }
   return f;
 }
 function fmtPlay(ms) {
@@ -1156,6 +1171,17 @@ function showAlert(title, msg, btn = 'Aceptar') {
   $('button', L).onclick = hideAlert;
 }
 function hideAlert() { $('#alertLayer').classList.remove('show'); }
+function showConfirm(title, msg, okLabel, fn) {
+  const L = $('#alertLayer');
+  L.innerHTML = `<div class="alert"><h3>${title}</h3><p>${msg}</p><div style="display:flex;gap:8px"><button data-a="x">Cancelar</button><button data-a="ok">${okLabel}</button></div></div>`;
+  L.classList.add('show');
+  L.querySelector('[data-a=x]').onclick = hideAlert;
+  L.querySelector('[data-a=ok]').onclick = () => { hideAlert(); fn(); };
+}
+function resetGame() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('elsecreto.')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  location.reload();
+}
 
 /* =========================================================
    APERTURA / CIERRE DE APPS
@@ -1290,6 +1316,7 @@ function groupedEl(groups) {
    LAS APPS
    ========================================================= */
 const SICONS = {
+  pistas: ['linear-gradient(#ffd75e,#f0a400)', '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 19h6v1.5H9zM10 22h4v-1h-4z"/></svg>'],
   plane: ['linear-gradient(#ffb64a,#f07800)', '<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>'],
   wifi: ['linear-gradient(#6aaaf5,#1c64d0)', '<svg viewBox="0 0 24 24"><path d="M12 20l3-3.5a4.5 4.5 0 0 0-6 0zM5.5 12.5l2 2.3a7 7 0 0 1 9 0l2-2.3a10 10 0 0 0-13 0zM2 8.5l2 2.3a12.5 12.5 0 0 1 16 0l2-2.3a15.5 15.5 0 0 0-20 0z"/></svg>'],
   usage: ['linear-gradient(#9aa4b2,#5b6574)', '<svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg>'],
@@ -1328,6 +1355,7 @@ APPS.ajustes = {
     const detail = (title, groups) => () => nav.push({ title, el: groupedEl(groups), short: title });
     function root() {
       return groupedEl([
+        { rows: [{ icon: SICONS.pistas, label: 'Pistas', onClick: () => hintsPage(nav) }] },
         { rows: [
           { icon: SICONS.plane, label: 'Modo avión', toggle: { get: () => settings.airplane, set: (v, sw) => { if (!v && !store.get('avionLibre', false)) { airplaneCode(sw); return false; } settings.airplane = v; store.set('airplane', v); screenEl.classList.toggle('airplane', v); } } },
           { icon: SICONS.wifi, label: 'Wi-Fi', value: !settings.wifi ? 'Desactivado' : settings.wifiNet ? escapeHTML(settings.wifiNet) : 'No conectado', onClick: wifiPage },
@@ -1351,6 +1379,7 @@ APPS.ajustes = {
     /* Para quitar el modo avión hace falta un código de 4 cifras. Debajo de cada hueco
        aparece una ciudad: su cifra es la hora que marca su reloj en el Reloj mundial. */
     function airplaneCode(sw) {
+      see('avion');
       const CITIES = ['Tokio', 'Londres', 'Sídney', 'Nueva York'];
       let code = '';
       const sheet = h(`<div class="acode" style="position:absolute;inset:0;z-index:30;background:repeating-linear-gradient(90deg,#c5ccd4 0 5px,#cbd2d8 5px 7px);display:flex;flex-direction:column">
@@ -1403,6 +1432,7 @@ APPS.ajustes = {
         extra.append(h('<div class="gfoot">Se accederá automáticamente a las redes conocidas.</div>'));
       }
       function joinPage(name) {
+        see('wifi');
         const page = h(`<div class="grouped">
           <div class="ghead" style="text-align:center;font-weight:normal;font-size:15px">Introduce la contraseña de "${escapeHTML(name)}"</div>
           <div class="group"><div class="row" style="cursor:text"><span style="width:110px">Contraseña</span><input class="wpass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1;min-width:0;border:0;outline:0;font:inherit;font-weight:normal;font-size:17px;color:#385487;background:transparent;-webkit-user-select:text;user-select:text"></div></div>
@@ -1455,7 +1485,7 @@ APPS.ajustes = {
           { label: 'Capacidad', value: '7,3 GB' }, { label: 'Disponible', value: '6,1 GB' }, { label: 'Versión', value: '1.1.4' }, { label: 'Modelo', value: 'MA712LL' }, { label: 'N.º de serie', value: '7T7××××××××' } ] }]) }) }] },
         { rows: [{ label: 'Bloqueo automático', value: '1 minuto', onClick: () => {} }, { label: 'Bloqueo con código', value: 'Activado', onClick: () => showAlert('Bloqueo con código', 'Para cambiar el código necesitas saber el actual.') }] },
         { rows: [{ label: 'Fecha y hora', onClick: () => {} }, { label: 'Teclado', onClick: () => {} }, { label: 'Internacional', onClick: () => {} }] },
-        { rows: [{ label: 'Restablecer', onClick: () => showAlert('Restablecer', 'Esta opción está desactivada.') }] },
+        { rows: [{ label: 'Restablecer', onClick: () => showConfirm('Restablecer', 'Se borrará toda la partida: el progreso, el tiempo y las pistas usadas.', 'Borrar', resetGame) }] },
       ]) });
     }
     function refresh() { nav.stack[0].page.innerHTML = ''; nav.stack[0].page.append(root()); }
@@ -1496,6 +1526,7 @@ APPS.calculadora = {
        resultado se ve al momento, como en una calculadora. Cuatro rondas fáciles. */
     const ROUNDS = [[[1, 3, 5], 8], [[2, 3, 4], 10], [[3, 4, 7], 25], [[2, 4, 6, 8], 40]];
     let solved = store.get('calc', false), game = null;
+    see('calc');
     const secret = () => { const k = 'memoria', e = CONFIG.calcEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; };
     function startRound(r) { game = { r, used: new Set(), acc: null, op: null, done: false }; paint(); }
     function paintGame() {
@@ -1556,7 +1587,7 @@ APPS.calculadora = {
       const b = e.target.closest('.ck'); if (!b) return;
       const k = b.dataset.k; click(1600, .02, .03);
       if (game) { if (!b.classList.contains('off') && !game.done) gameKey(k); return; }
-      if (k === 'mr' && !solved) { startRound(0); return; }
+      if (k === 'mr' && !solved) { see('calcJuego'); startRound(0); return; }
       if (/\d/.test(k)) { if (fresh || disp === '0') disp = k; else if (disp.replace(/[-.]/g, '').length < 9) disp += k; fresh = false; }
       else if (k === '.') { if (fresh) { disp = '0.'; fresh = false; } else if (!disp.includes('.')) disp += '.'; }
       else if ('+-*/'.includes(k)) { if (op && !fresh) disp = fmt(calc(acc, +disp, op)); acc = +disp; op = k; fresh = true; }
@@ -1615,6 +1646,7 @@ function escapeHTML(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': 
 /* ---------- Fotos ---------- */
 APPS.fotos = {
   build(el) {
+    see('fotos');
     const nav = Nav(el, { style: 'black' });
     const albums = listEl([
       { html: `<div style='width:56px;height:56px;margin:-2px 10px -2px -6px;background:${PHOTOS[0].uri} center/cover'></div><span>Carrete <span class="sub">(${PHOTOS.length})</span></span>`, onClick: () => openRoll() },
@@ -1804,6 +1836,7 @@ APPS.calendario = {
     }
     function stopGame() { if (game) { game.timers.forEach(clearTimeout); game = null; } }
     function startGame() {
+      see('memo');
       stopGame();
       game = { seq: [], step: 0, busy: true, timers: [] };
       status('');
@@ -1836,6 +1869,7 @@ APPS.calendario = {
       }
     }
     function win() {
+      store.set('memoOk', true);
       const cells = [...box.querySelectorAll('.calgrid [data-day]')];
       const word = secretWord();
       status('');
@@ -1935,7 +1969,7 @@ APPS.reloj = {
           if (TIMER.end) { stopTimer(); }
           else if (hashCode('timer:' + (m * 60 + sec)) === CONFIG.timerHash) {
             // Con 2:47 no hace falta esperar: sale la combinación al momento
-            TIMER.combo = true; [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
+            TIMER.combo = true; see('combo'); [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
           }
           else if (m * 60 + sec > 0) { startTimer(m * 60 + sec); }
           paint();
@@ -1968,6 +2002,7 @@ function finishTimer() {
   if (special) {
     TIMER.combo = true;
     [0, 220, 440, 660].forEach((d, i) => setTimeout(() => click([440, 554, 659, 880][i], .3, .05), d));
+    see('combo');
     if (!TIMER.view) showAlert('Temporizador', timerCombo(), 'OK');
   } else {
     [0, 300, 600, 900].forEach(d => setTimeout(() => click(1760, .18, .07), d));
@@ -1998,6 +2033,7 @@ APPS.tiempo = {
 APPS.bolsa = {
   bar: 'black',
   build(el) {
+    see('bolsa');
     /* Puzzle "apaga las luces": tocar la etiqueta de un índice cambia su color y el de
        los que tiene justo encima y debajo. Empieza con los dos del medio en rojo; la única
        solución es tocar los cuatro una vez (en cualquier orden). Con todos en verde aparece OYE. */
@@ -2101,6 +2137,7 @@ function mapBaseSVG(inner = '') {
     ${inner}</svg>`;
 }
 function mapPuzzle(el, area) {
+  see('mapa');
   const N = 3, T = 100, B = N * N - 1;
   let board = store.get('mapaBoard', null);
   if (!board || board.length !== N * N) {
@@ -2311,7 +2348,7 @@ APPS.safari = {
       url.onclick = () => showAlert('Sin conexión', 'No hay conexión a Internet.');
       return;
     }
-    pg.classList.add('web');
+    pg.classList.add('web'); see('tienda');
     const head = '<div class="wh"><b>App Store</b></div>';
     const QS = ['¿Cómo se llamaba tu primera mascota?', '¿En qué ciudad naciste?', '¿Cómo se llama tu madre?', '¿Cómo se llama tu mejor amigo?'];
     function login() {
@@ -2386,6 +2423,7 @@ const melody = () => { const k = 'oye', e = CONFIG.melEnc; let o = []; for (let 
 APPS.oye = {
   bar: 'black',
   build(el) {
+    see('radio');
     const MIN = 88, MAX = 108, ST = 104.7;
     let f = store.get('oyeFreq', 91.3);
     el.innerHTML = `<div class="radio">
@@ -2429,7 +2467,7 @@ APPS.oye = {
     }
     $('.rtune', el).onclick = () => {
       click(1200, .03, .04);
-      if (Math.abs(f - ST) < .05) { if (!station) { const tok = {}; station = tok; setNoise(.012); broadcast(tok); } }
+      if (Math.abs(f - ST) < .05) { if (!station) { see('emisora'); const tok = {}; station = tok; setNoise(.012); broadcast(tok); } }
       else { stopStation(); }
     };
     // ---- Dial ----
@@ -2450,8 +2488,9 @@ APPS.oye = {
 APPS.caja = {
   bar: 'black',
   build(el) {
+    see('caja');
     let notasOk = store.get('cajaNotas', false), dialOk = store.get('cajaDial', false), tecOk = store.get('cajaTeclado', false), seq = [], busy = false;
-    el.innerHTML = `<div class="sbox"><div class="sinside"><div class="schrono"><span class="sclab">TIEMPO</span><span class="sctime">0:00:00,0</span></div></div><div class="safe">
+    el.innerHTML = `<div class="sbox"><div class="sinside"><div class="schrono"><span class="sclab">TIEMPO</span><span class="sctime">0:00:00,0</span><span class="scpen"></span></div></div><div class="safe">
       <div class="slights"><span class="sl ${dialOk ? 'on' : ''}" data-l="0"></span><span class="sl ${notasOk ? 'on' : ''}" data-l="1"></span><span class="sl ${tecOk ? 'on' : ''}" data-l="2"></span></div>
       <div class="sdrow">
         <button class="sarrow" data-dir="-1" aria-label="Girar a la izquierda" ${dialOk ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M15 5L7 12l8 7z"/></svg></button>
@@ -2550,7 +2589,7 @@ APPS.caja = {
     const door = $('.safe', el), tEl = $('.sctime', el);
     function checkAll() {
       if (!(dialOk && notasOk && tecOk) || door.classList.contains('open')) return;
-      const fin = finishPlay();
+      const fin = finishPlay() + hintPenalty() * 1000;
       setTimeout(() => {
         click(220, .2, .1); setTimeout(() => click(160, .35, .08), 180);
         door.classList.add('open');
@@ -2559,13 +2598,18 @@ APPS.caja = {
           const k = Math.min(1, (now - t0) / DUR);
           tEl.textContent = fmtPlay(Math.max(0, fin - DUR + k * DUR));
           if (k < 1) requestAnimationFrame(run);
-          else { tEl.textContent = fmtPlay(fin); $('.schrono', el).classList.add('stop'); [0, 120, 240].forEach((d, i) => setTimeout(() => click([1318, 1760, 2637][i], .3, .05), d)); }
+          else { tEl.textContent = fmtPlay(fin); showPenalty(); $('.schrono', el).classList.add('stop'); [0, 120, 240].forEach((d, i) => setTimeout(() => click([1318, 1760, 2637][i], .3, .05), d)); }
         };
         requestAnimationFrame(run);
       }, 900);
     }
+    // Debajo del tiempo total: cuánto se jugó y cuánto sumaron las pistas
+    function showPenalty() {
+      const p = hintPenalty(), n = hintCount();
+      $('.scpen', el).innerHTML = p ? `${fmtPlay(finishPlay()).slice(0, -2)} jugando<br>+${Math.round(p / 60)} min por ${n} pista${n > 1 ? 's' : ''}` : 'sin pistas';
+    }
     el._checkAll = checkAll;
-    if (dialOk && notasOk && tecOk) { door.classList.add('open', 'instant'); tEl.textContent = fmtPlay(finishPlay()); $('.schrono', el).classList.add('stop'); }
+    if (dialOk && notasOk && tecOk) { showPenalty(); door.classList.add('open', 'instant'); tEl.textContent = fmtPlay(finishPlay() + hintPenalty() * 1000); $('.schrono', el).classList.add('stop'); }
   }
 };
 
@@ -2583,6 +2627,7 @@ APPS.ipod = {
       if (pos % 2 === 0) click(2400, .025, .09); else click(1500, .03, .09);
     }
     function player(nav) {
+      see('ipod');
       const box = h(`<div class="player">
         <div class="art chrono"><div class="t ipt">${tm(SONG.d)}</div><div class="bts"><button class="bt-r" tabindex="-1">Cancelar</button></div></div>
         <div class="ctr">
@@ -2622,6 +2667,217 @@ APPS.ipod = {
     return () => { clearInterval(iv); stop(); };
   }
 };
+
+
+/* =========================================================
+   PISTAS
+   Por tramos y solo si las pides. Cada tramo aparece cuando has llegado a él y tiene
+   tres niveles en orden: empujón, qué es / dónde mirar, y la solución. Cada nivel suma
+   tiempo a la marca final, y el siguiente nivel de un tramo tarda un minuto en abrirse.
+   "¿Por dónde sigo?" señala, de una en una y en orden fijo, cosas que aún no has hecho.
+   Ninguna pista nombra otra app ni otra prueba, para no destripar ramas que no has hecho.
+   ========================================================= */
+const HINT_COST = [60, 180, 600];          // segundos que suma cada nivel
+const HINT_WAIT = 60000;                    // espera entre niveles del mismo tramo
+function see(k) { const v = store.get('visto', {}); if (!v[k]) { v[k] = 1; store.set('visto', v); } }
+const visto = k => !!store.get('visto', {})[k];
+const flag = k => !!store.get(k, false);
+const callDone = () => CHATS.some(c => hashCode(c.num) === CONFIG.callHash && c.msgs.some(m => m[0] === 'in'));
+const gameOver = () => !!store.get('tiempoFinal', 0);
+const HINTS = [
+  { id: 'bloqueo', t: 'Código de bloqueo', show: () => false, done: () => flag('jugando'), l: [
+    'El fondo de pantalla no está puesto por casualidad.',
+    'Piensa en cuándo se hizo esa foto.',
+    '1969.'] },
+  { id: 'avion', t: 'Modo avión', show: () => visto('avion'), done: () => flag('avionLibre'), l: [
+    'Mira lo que hay debajo de cada hueco del código.',
+    'Son ciudades. En el móvil hay un sitio donde salen esas mismas ciudades.',
+    '2749.'] },
+  { id: 'numero', t: 'La foto', show: () => visto('fotos'), done: callDone, l: [
+    'La foto del carrete no es una captura cualquiera.',
+    'Fíjate en los números de las teclas de la foto: no están donde deberían.',
+    'El número es 618 475 239. Llámalo.'] },
+  { id: 'fecha', t: 'El SMS', show: callDone, done: () => visto('memo'), l: [
+    'Te han mandado una fecha.',
+    '¿Qué app del móvil sirve para ir a una fecha concreta?',
+    'Ve en el Calendario al 26 de abril de 2004 y toca ese día. Para cambiar de año, toca el nombre del mes.'] },
+  { id: 'memo', t: 'Los días que se iluminan', show: () => visto('memo'), done: () => flag('memoOk'), l: [
+    'Fíjate en lo que se ilumina y en cómo suena.',
+    'Es un juego de repetir: cada ronda añade uno más.',
+    'Resuelto por ti: sale la palabra XJ7K2.'], solve: () => store.set('memoOk', true) },
+  { id: 'calc', t: 'La calculadora', show: () => visto('calc'), done: () => visto('calcJuego') || flag('calc'), l: [
+    'Hay algo encendido en la pantalla que normalmente no está.',
+    'Esa letra tiene que ver con la memoria.',
+    'Pulsa mr.'] },
+  { id: 'calcJuego', t: 'Llegar al número', show: () => visto('calcJuego'), done: () => flag('calc'), l: [
+    'Hay que llegar al número de arriba con las cifras encendidas.',
+    'Cada cifra se usa una vez y entre cifra y cifra va una operación. La calculadora va calculando en orden.',
+    'Resuelto por ti: en la memoria queda 4RMSTR0NG.'], solve: () => store.set('calc', true) },
+  { id: 'wifi', t: 'Wi-Fi', show: () => visto('wifi'), done: () => !!settings.wifiNet, l: [
+    'Para conectarte necesitas dos cosas: saber cuál es la red buena y su contraseña.',
+    'Ninguna de las dos está en Ajustes: aparecen en otras partes del móvil. Ojo, hay redes muy parecidas.',
+    'La red es XJ7K2 y la contraseña 4RMSTR0NG, con ceros y no con la letra O.'] },
+  { id: 'cuenta', t: 'La canción', show: () => visto('ipod'), done: () => visto('combo'), l: [
+    'Fíjate en la imagen de la canción. ¿La has visto en otra app?',
+    'Es la pantalla del temporizador del Reloj.',
+    'Pon 2 minutos y 47 segundos en el temporizador y dale a Iniciar.'] },
+  { id: 'mapa', t: 'El mapa', show: () => visto('mapa'), done: () => flag('mapaOk'), l: [
+    'Las piezas del mapa se pueden mover.',
+    'Cuando lo montes, fíjate en la forma de la ruta, no en el lugar.',
+    'Resuelto por ti: la ruta dibuja 4825.'], solve: () => store.set('mapaOk', true) },
+  { id: 'bolsa', t: 'La Bolsa', show: () => visto('bolsa'), done: () => flag('oye'), l: [
+    'Los botones de más y menos se pueden tocar.',
+    'Tocar uno no cambia solo ese. El objetivo es dejarlos todos en verde.',
+    'Resuelto por ti: aparece OYE a 104,70.'], solve: () => store.set('oye', true) },
+  { id: 'tienda', t: 'La tienda', show: () => visto('tienda'), done: () => flag('oyeApp'), l: [
+    'No sabes la contraseña, pero hay otra forma de entrar.',
+    'Las respuestas a las preguntas están apuntadas en el móvil.',
+    'Están en Notas, en "Por si acaso", con las letras revueltas: Luna, Nueva York, Laura y Harry. Después instala Oye.'] },
+  { id: 'radio', t: 'La radio', show: () => visto('radio'), done: () => visto('emisora'), l: [
+    'Aquí solo hay ruido: hay que dar con la emisora exacta.',
+    'El número de la emisora está en otra parte del móvil.',
+    'Pon 104,7 y dale a Sintonizar.'] },
+  { id: 'dial', t: 'Caja fuerte: el dial', show: () => visto('caja'), done: () => flag('cajaDial'), l: [
+    'Se abre con giros a izquierda y derecha hasta ciertos números.',
+    'La combinación aparece en otra parte del móvil, con letras y números.',
+    'Izquierda hasta 3, derecha hasta 7, izquierda hasta 1, derecha hasta 5, y Abrir.'] },
+  { id: 'teclas', t: 'Caja fuerte: las cinco teclas', show: () => visto('caja'), done: () => flag('cajaNotas'), l: [
+    'Cada tecla suena distinto: se abre con una melodía.',
+    'La melodía suena en otra parte del móvil. Las teclas van de grave, a la izquierda, a aguda, a la derecha.',
+    'Contando desde la izquierda: cuarta, segunda, quinta, primera y tercera.'] },
+  { id: 'teclado', t: 'Caja fuerte: el teclado', show: () => visto('caja'), done: () => flag('cajaTeclado'), l: [
+    'Son cuatro cifras.',
+    'No están escritas en ningún sitio: aparecen dibujadas.',
+    '4825.'] },
+];
+const NUDGES = [
+  { t: 'Para llamar o conectarte, antes tienes que quitar el modo avión.', done: () => flag('avionLibre') },
+  { t: 'Mira la única foto que hay en el móvil.', done: callDone },
+  { t: 'Fíjate en la pantalla de la calculadora.', done: () => flag('calc') },
+  { t: 'Escucha la canción del iPod.', done: () => visto('combo') },
+  { t: 'Los números de la Bolsa se pueden tocar.', done: () => flag('oye') },
+  { t: 'Ahora que tienes Internet, vuelve a las apps que antes no cargaban.', when: () => !!settings.wifiNet, done: () => flag('mapaOk') && flag('oyeApp') },
+  { t: 'La caja fuerte tiene tres cerraduras. Mira cuáles te faltan.', done: gameOver },
+];
+const hintState = () => store.get('pistas', {});
+const hintSeen = id => (hintState()[id] || { n: 0, t: 0 });
+function livePenalty() {
+  let sec = 0; const st = hintState();
+  for (const id in st) for (let i = 0; i < st[id].n; i++) sec += HINT_COST[i];
+  return sec + store.get('sigue', []).length * HINT_COST[0];
+}
+const hintPenalty = () => gameOver() ? store.get('penalFinal', 0) : livePenalty();
+function hintCount() { let n = store.get('sigue', []).length; const st = hintState(); for (const id in st) n += st[id].n; return n; }
+const minTxt = sec => sec < 60 ? sec + ' s' : Math.round(sec / 60) + ' min';
+const waitTxt = ms => { const x = Math.ceil(ms / 1000); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+
+/* Botón para ver el siguiente nivel: primero avisa de lo que cuesta y pide confirmar. */
+function hintButton(label, cost, readyAt, onGo) {
+  const w = h(`<div class="hbtnw"><button class="hbtn"></button></div>`), b = $('button', w);
+  let sure = false, tSure = null;
+  const paint = () => {
+    if (!w.isConnected && paint.started) return clearInterval(iv);
+    paint.started = true;
+    const left = readyAt - Date.now();
+    b.disabled = left > 0;
+    b.classList.toggle('sure', sure && left <= 0);
+    b.textContent = left > 0 ? `${label}: disponible en ${waitTxt(left)}` : sure ? `Sí, ver pista (+${minTxt(cost)})` : `${label} (+${minTxt(cost)})`;
+  };
+  const iv = setInterval(paint, 500);
+  b.onclick = () => {
+    if (b.disabled) return;
+    click(1400, .02, .03);
+    if (!sure) { sure = true; clearTimeout(tSure); tSure = setTimeout(() => { sure = false; paint(); }, 4000); paint(); return; }
+    clearInterval(iv); clearTimeout(tSure); onGo();
+  };
+  paint();
+  return w;
+}
+
+/* Contenido de un tramo: las pistas ya vistas y el botón de la siguiente. */
+function hintDetail(H, rerender) {
+  const el = h('<div class="grouped"></div>');
+  const seen = hintSeen(H.id), done = H.done();
+  for (let i = 0; i < seen.n; i++) {
+    el.append(h(`<div class="group"><div class="hbody"><span class="hlab">${i < 2 ? 'Pista ' + (i + 1) : 'Solución'}</span>${escapeHTML(H.l[i])}</div></div>`));
+  }
+  if (done) el.append(h(`<div class="gfoot">${seen.n ? 'Resuelto.' : 'Ya lo has resuelto sin pistas.'}</div>`));
+  else if (gameOver()) el.append(h('<div class="gfoot">Partida terminada.</div>'));
+  else if (seen.n < 3) {
+    const label = seen.n < 2 ? 'Ver pista ' + (seen.n + 1) : 'Ver la solución';
+    el.append(hintButton(label, HINT_COST[seen.n], seen.n ? seen.t + HINT_WAIT : 0, () => {
+      const st = hintState(); st[H.id] = { n: seen.n + 1, t: Date.now() }; store.set('pistas', st);
+      if (seen.n + 1 === 3 && H.solve) H.solve();
+      rerender();
+    }));
+    el.append(h(`<div class="gfoot">${seen.n ? 'Cada pista se abre un minuto después de la anterior.' : 'Las pistas suman tiempo a tu marca final.'}</div>`));
+  }
+  return el;
+}
+
+function hintPage(nav, H) {
+  const wrap = h('<div class="hwrap"></div>');
+  const draw = () => { wrap.innerHTML = ''; wrap.append(hintDetail(H, draw)); };
+  draw();
+  nav.push({ title: H.t.replace('Caja fuerte: ', ''), el: wrap, backLabel: 'Pistas' });
+}
+
+function nudgePage(nav) {
+  const wrap = h('<div class="hwrap"></div>');
+  const draw = () => {
+    wrap.innerHTML = '';
+    const el = h('<div class="grouped"></div>'); wrap.append(el);
+    const shown = store.get('sigue', []);
+    shown.forEach(i => el.append(h(`<div class="group"><div class="hbody" style="${NUDGES[i].done() ? 'color:#8a919c' : ''}">${escapeHTML(NUDGES[i].t)}</div></div>`)));
+    if (gameOver()) { el.append(h('<div class="gfoot">Partida terminada.</div>')); return; }
+    const next = NUDGES.findIndex((n, i) => !shown.includes(i) && !n.done() && (!n.when || n.when()));
+    if (next < 0) { el.append(h(`<div class="gfoot">${shown.length ? 'Ahora mismo no hay nada nuevo que señalarte.' : 'Ahora mismo no hay nada que señalarte.'} Mira las pistas de lo que ya has empezado.</div>`)); return; }
+    const last = store.get('sigueT', 0);
+    el.append(hintButton(shown.length ? 'Otra pista' : 'Ver una pista', HINT_COST[0], shown.length ? last + HINT_WAIT : 0, () => {
+      store.set('sigue', [...shown, next]); store.set('sigueT', Date.now()); draw();
+    }));
+    el.append(h('<div class="gfoot">Te señala algo que puedes hacer ya y aún no has hecho.</div>'));
+  };
+  draw();
+  nav.push({ title: '¿Por dónde sigo?', short: 'Sigo', el: wrap, backLabel: 'Pistas' });
+}
+
+function hintsPage(nav) {
+  const wrap = h('<div class="hwrap"></div>');
+  const draw = () => {
+    wrap.innerHTML = '';
+    const open = HINTS.filter(H => H.show() && !H.done()), solved = HINTS.filter(H => H.show() && H.done() && hintSeen(H.id).n);
+    const row = H => ({ label: escapeHTML(H.t), value: hintSeen(H.id).n ? hintSeen(H.id).n + '/3' : '', onClick: () => hintPage(nav, H) });
+    const pen = hintPenalty();
+    const groups = [
+      { rows: [{ label: '¿Por dónde sigo?', onClick: () => nudgePage(nav) }],
+        foot: 'Cada pista suma tiempo a tu marca: 1 min la primera de cada tema, 3 min la segunda y 10 min la solución.' },
+    ];
+    if (open.length) groups.push({ head: 'Lo que has empezado', rows: open.map(row) });
+    else groups.push({ head: 'Lo que has empezado', rows: [{ label: '<span style="font-weight:normal;color:#888;font-size:15px">Aquí saldrá cada cosa que empieces a investigar</span>' }] });
+    if (solved.length) groups.push({ head: 'Resueltas', rows: solved.map(H => ({ label: escapeHTML(H.t), custom: h('<span class="hok">✓</span>'), onClick: () => hintPage(nav, H) })) });
+    const g = groupedEl(groups);
+    g.append(h(`<div class="gfoot">Tiempo sumado por pistas: ${pen ? '+' + minTxt(pen) : 'nada'}</div>`));
+    wrap.append(g);
+  };
+  draw();
+  nav.push({ title: 'Pistas', el: wrap, onShow: draw });
+  hintsPage.redraw = draw;
+}
+
+/* Pista del código de bloqueo: sale en la pantalla del código tras 3 fallos. */
+function lockHint() {
+  const H = HINTS[0];
+  const sheet = h(`<div class="hsheet"><div class="navbar"><button class="nbtn right show" data-x>Cerrar</button><div class="title">Pista</div></div><div class="hscroll"></div></div>`);
+  const sc = $('.hscroll', sheet);
+  const draw = () => { sc.innerHTML = ''; sc.append(hintDetail(H, draw)); };
+  $('[data-x]', sheet).onclick = () => { click(1400, .02, .03); sheet.remove(); };
+  draw();
+  screenEl.append(sheet);
+}
+$('#passHint').addEventListener('pointerdown', e => e.stopPropagation());
+$('#passHint').addEventListener('click', e => { e.stopPropagation(); click(1400, .02, .03); lockHint(); });
+if (store.get('fails', 0) >= 3 && !store.get('jugando', false)) $('#pass').classList.add('hint');
 
 /* Evita que la pantalla se desplace al enfocar elementos */
 [screenEl, device, $('#stage')].forEach(x => x.addEventListener('scroll', () => { x.scrollTop = 0; x.scrollLeft = 0; }));
