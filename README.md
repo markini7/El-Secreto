@@ -33,3 +33,8 @@ https://markini7.github.io/El-Secreto/
 
 Para tenerlo como app: ábrelo en Safari, pulsa Compartir → "Añadir a pantalla de inicio".
 En Android (Chrome): menú ⋮ → "Añadir a pantalla de inicio".
+
+## Idioma
+
+El juego está en español e inglés. Sale en el idioma del navegador y se cambia en Ajustes › General › Idioma.
+Los textos se traducen con el diccionario `EN_DICT` del script; lo que afecta a las pruebas (nota de la tienda, combinación L/R, formato de los decimales) está en el propio código.

@@ -564,6 +564,380 @@ const store = {
   set(k, v) { try { localStorage.setItem('elsecreto.' + k, JSON.stringify(v)); } catch (e) {} }
 };
 
+
+/* =========================================================
+   IDIOMA
+   Español o inglés. Por defecto, el del navegador; se cambia en Ajustes > General > Idioma.
+   Los textos se escriben en español y, en inglés, se traducen al mostrarse con este
+   diccionario (y unas reglas para los que llevan números). Lo que toca a las pruebas
+   (fechas, notas, combinación, respuestas) se cambia directamente en el código.
+   ========================================================= */
+const LANG = (() => { const l = store.get('lang', null); if (l === 'es' || l === 'en') return l; return /^es/i.test(navigator.language || '') ? 'es' : 'en'; })();
+const EN = LANG === 'en';
+const T = (es, en) => EN ? en : es;
+document.documentElement.lang = LANG;
+const EN_DICT = {
+"desliza para desbloquear": "slide to unlock",
+"Introduzca el código": "Enter Passcode",
+"Cancelar": "Cancel",
+"Inicio": "Home",
+"¿Pista?": "Hint?",
+"Pista": "Hint",
+"Cerrar": "Close",
+"Aceptar": "OK",
+"Responder": "Reply",
+"Borrar": "Delete",
+"Volver": "Back",
+"Siguiente": "Next",
+"Hoy": "Today",
+"Buscar": "Search",
+"Más": "More",
+"Sí": "Yes",
+"No": "No",
+"SÍ": "YES",
+"NO": "NO",
+"Mensajes": "Messages",
+"Calendario": "Calendar",
+"Fotos": "Photos",
+"Cámara": "Camera",
+"Vídeos": "YouTube",
+"Bolsa": "Stocks",
+"Mapas": "Maps",
+"Tiempo": "Weather",
+"Reloj": "Clock",
+"Calculadora": "Calculator",
+"Notas": "Notes",
+"Ajustes": "Settings",
+"Caja Fuerte": "Safe",
+"Teléfono": "Phone",
+"Mail": "Mail",
+"Safari": "Safari",
+"iPod": "iPod",
+"Oye": "Oye",
+"Modo avión": "Airplane Mode",
+"Wi-Fi": "Wi-Fi",
+"Desactivado": "Off",
+"Activado": "On",
+"No conectado": "Not Connected",
+"General": "General",
+"Información": "About",
+"Red": "Network",
+"Canciones": "Songs",
+"Capacidad": "Capacity",
+"Disponible": "Available",
+"Versión": "Version",
+"Modelo": "Model",
+"N.º de serie": "Serial Number",
+"Bloqueo automático": "Auto-Lock",
+"1 minuto": "1 Minute",
+"Bloqueo con código": "Passcode Lock",
+"Para cambiar el código necesitas saber el actual.": "To change the passcode you need to know the current one.",
+"Fecha y hora": "Date & Time",
+"Teclado": "Keypad",
+"Internacional": "International",
+"Restablecer": "Reset",
+"Idioma": "Language",
+"Se borrará toda la partida: el progreso, el tiempo y las pistas usadas.": "This will erase the whole game: your progress, your time and the hints you used.",
+"Uso": "Usage",
+"Tiempo de uso": "Usage",
+"En espera": "Standby",
+"Red de telefonía móvil": "Cellular Network",
+"Enviados": "Sent",
+"Recibidos": "Received",
+"Sonidos": "Sounds",
+"Vibrar": "Vibrate",
+"Tono": "Ringtone",
+"Marimba": "Marimba",
+"Sonido de bloqueo": "Lock Sounds",
+"Clics del teclado": "Keyboard Clicks",
+"Brillo": "Brightness",
+"Fondo de pantalla": "Wallpaper",
+"Fondo": "Wallpaper",
+"Fondos": "Wallpapers",
+"Toca un fondo para usarlo en la pantalla de bloqueo.": "Tap a wallpaper to use it on the lock screen.",
+"Noche": "Night",
+"Mar": "Sea",
+"Hierba": "Grass",
+"Luna": "Moon",
+"Cuentas": "Accounts",
+"Correo personal": "Personal Mail",
+"Añadir cuenta...": "Add Account...",
+"Mostrar": "Show",
+"50 mensajes": "50 Messages",
+"Previsualizar": "Preview",
+"2 líneas": "2 Lines",
+"Mi número": "My Number",
+"Desconocido": "Unknown",
+"Desvío de llamadas": "Call Forwarding",
+"Llamada en espera": "Call Waiting",
+"Mostrar mi ID": "Show My Caller ID",
+"PIN de la SIM": "SIM PIN",
+"Buscador": "Search Engine",
+"Seguridad": "Security",
+"Cookies": "Cookies",
+"De visitados": "From visited",
+"Borrar historial": "Clear History",
+"El historial ya está vacío.": "History is already empty.",
+"Agitar para aleatorio": "Shake to Shuffle",
+"Ecualizador": "EQ",
+"Pase de diapositivas": "Slideshow",
+"Mostrar cada foto": "Play Each Slide For",
+"3 segundos": "3 Seconds",
+"Transición": "Transition",
+"Fundido": "Dissolve",
+"Repetir": "Repeat",
+"Aleatorio": "Shuffle",
+"Elige una red...": "Choose a Network...",
+"Se accederá automáticamente a las redes conocidas.": "Known networks will be joined automatically.",
+"Contraseña": "Password",
+"Conectarse": "Join",
+"Contraseña incorrecta": "Incorrect password",
+"Introduce el código": "Enter Code",
+"Código incorrecto": "Incorrect code",
+"Tokio": "Tokyo",
+"Londres": "London",
+"Sídney": "Sydney",
+"Nueva York": "New York",
+"Favoritos": "Favorites",
+"Recientes": "Recents",
+"Contactos": "Contacts",
+"Buzón": "Voicemail",
+"Buzón de voz": "Voicemail",
+"Sin favoritos": "No Favorites",
+"Sin llamadas recientes": "No Recents",
+"Sin contactos": "No Contacts",
+"Todos los contactos": "All Contacts",
+"No hay mensajes": "No Messages",
+"Llamar": "Call",
+"Colgar": "End Call",
+"llamando…": "calling…",
+"llamada finalizada": "call ended",
+"llamada fallida": "call failed",
+"sin servicio": "No Service",
+"Nuevo contacto": "New Contact",
+"Todavía no puedes guardar contactos.": "You can't save contacts yet.",
+"SMS": "Text Messages",
+"Nuevo mensaje": "New Message",
+"Para:": "To:",
+"Enviar": "Send",
+"Mensaje no enviado": "Message Not Sent",
+"No se ha podido enviar el mensaje.": "The message could not be sent.",
+"prueba": "test",
+"Sin eventos": "No Events",
+"Ir a fecha": "Go to Date",
+"lun": "Mon",
+"mar": "Tue",
+"mié": "Wed",
+"jue": "Thu",
+"vie": "Fri",
+"sáb": "Sat",
+"dom": "Sun",
+"Reloj mundial": "World Clock",
+"Alarma": "Alarm",
+"Cronómetro": "Stopwatch",
+"Temporizador": "Timer",
+"Iniciar": "Start",
+"Detener": "Stop",
+"Vuelta": "Lap",
+"Reiniciar": "Reset",
+"Se ha acabado el tiempo.": "Time's up.",
+"1 mes": "1 month",
+"Buscar o dirección": "Search or Address",
+"Indicaciones": "Directions",
+"Sin conexión": "No Connection",
+"Mapas necesita conexión a Internet para cargar el mapa.": "Maps needs an Internet connection to load the map.",
+"Av. del Puerto": "Harbour Ave",
+"C/ del Olmo": "Elm St",
+"Parque": "Park",
+"Río": "River",
+"Destacados": "Featured",
+"Más vistos": "Most Viewed",
+"Historial": "History",
+"Recientes ": "Recents",
+"No se puede conectar": "Cannot Connect",
+"No se puede conectar.": "Cannot connect.",
+"Comprueba tu conexión a Internet.": "Check your Internet connection.",
+"No hay conexión a Internet.": "There is no Internet connection.",
+"Servicio no disponible": "Service Unavailable",
+"Servicio no disponible.": "Service unavailable.",
+"Este servicio ya no está disponible en este dispositivo.": "This service is no longer available on this device.",
+"Listas": "Playlists",
+"Artistas": "Artists",
+"Álbumes": "Albums",
+"Podcasts": "Podcasts",
+"Géneros": "Genres",
+"Compositores": "Composers",
+"No hay listas": "No Playlists",
+"No hay vídeos": "No Videos",
+"Cuenta atrás": "Countdown",
+"No se puede abrir la página": "Cannot Open Page",
+"Safari no puede abrir la página": "Safari cannot open the page",
+"Safari no puede abrir la página porque el iPhone no está conectado a Internet.": "Safari cannot open the page because your iPhone is not connected to the Internet.",
+"App Store · Iniciar sesión": "App Store · Sign In",
+"App Store · Recuperar contraseña": "App Store · Reset Password",
+"Iniciar sesión": "Sign In",
+"Usuario": "Username",
+"¿Has olvidado tu contraseña?": "Forgot your password?",
+"El usuario o la contraseña no son correctos.": "Incorrect username or password.",
+"Recuperar contraseña": "Reset Password",
+"Respuesta incorrecta": "Incorrect answer",
+"Sesión iniciada": "Signed in",
+"Gratis": "Free",
+"Instalar": "Install",
+"Instalando…": "Installing…",
+"Instalada": "Installed",
+"Radio": "Radio",
+"Próximamente": "Coming Soon",
+"¿Cómo se llamaba tu primera mascota?": "What was your first pet's name?",
+"¿En qué ciudad naciste?": "In what city were you born?",
+"¿Cómo se llama tu madre?": "What is your mother's first name?",
+"¿Cómo se llama tu mejor amigo?": "What is your best friend's name?",
+"Buzones": "Mailboxes",
+"Entrada": "Inbox",
+"Borradores": "Drafts",
+"Papelera": "Trash",
+"Sin mensajes": "No Messages",
+"De:": "From:",
+"Yo": "Me",
+"Sintonizar": "Tune",
+"Carrete": "Camera Roll",
+"Por si acaso": "Just in case",
+"Nota nueva": "New Note",
+"Girar a la izquierda": "Turn left",
+"Girar a la derecha": "Turn right",
+"Abrir": "Open",
+"TIEMPO": "TIME",
+"sin pistas": "no hints",
+"Máx: 16° Mín: 7°": "H: 16°  L: 7°",
+"Pistas": "Hints",
+"¿Por dónde sigo?": "Where next?",
+"Sigo": "Next",
+"Lo que has empezado": "What you've started",
+"Resueltas": "Solved",
+"Aquí saldrá cada cosa que empieces a investigar": "Each thing you start investigating will show up here",
+"Cada pista suma tiempo a tu marca: 1 min la primera de cada tema, 3 min la segunda y 10 min la solución.": "Each hint adds time to your score: 1 min for the first one on each topic, 3 min for the second and 10 min for the solution.",
+"Las pistas suman tiempo a tu marca final.": "Hints add time to your final score.",
+"Cada pista se abre un minuto después de la anterior.": "Each hint unlocks one minute after the previous one.",
+"Resuelto.": "Solved.",
+"Ya lo has resuelto sin pistas.": "You solved this without hints.",
+"Partida terminada.": "Game over.",
+"Te señala algo que puedes hacer ya y aún no has hecho.": "Points you to something you can already do and haven't done yet.",
+"Ahora mismo no hay nada nuevo que señalarte.": "There's nothing new to point you to right now.",
+"Ahora mismo no hay nada que señalarte.": "There's nothing to point you to right now.",
+"Mira las pistas de lo que ya has empezado.": "Check the hints for what you've already started.",
+"Ver una pista": "Show a hint",
+"Otra pista": "Another hint",
+"Ver pista 1": "Show hint 1",
+"Ver pista 2": "Show hint 2",
+"Ver la solución": "Show the solution",
+"Pista 1": "Hint 1",
+"Pista 2": "Hint 2",
+"Solución": "Solution",
+"Código de bloqueo": "Lock passcode",
+"La foto": "The photo",
+"El SMS": "The text message",
+"Los días que se iluminan": "The days that light up",
+"La calculadora": "The calculator",
+"Llegar al número": "Reach the number",
+"La canción": "The song",
+"El mapa": "The map",
+"La Bolsa": "Stocks",
+"La tienda": "The store",
+"La radio": "The radio",
+"Caja fuerte: el dial": "Safe: the dial",
+"Caja fuerte: las cinco teclas": "Safe: the five keys",
+"Caja fuerte: el teclado": "Safe: the keypad",
+"el dial": "the dial",
+"las cinco teclas": "the five keys",
+"el teclado": "the keypad",
+"El fondo de pantalla no está puesto por casualidad.": "The wallpaper wasn't chosen by chance.",
+"Piensa en cuándo se hizo esa foto.": "Think about when that photo was taken.",
+"Mira lo que hay debajo de cada hueco del código.": "Look at what's under each box of the code.",
+"Son ciudades. En el móvil hay un sitio donde salen esas mismas ciudades.": "They're cities. Somewhere on the phone those same cities appear.",
+"La foto del carrete no es una captura cualquiera.": "The photo in the camera roll isn't just any screenshot.",
+"Fíjate en los números de las teclas de la foto: no están donde deberían.": "Look at the numbers on the keys in the photo: they aren't where they should be.",
+"El número es 618 475 239. Llámalo.": "The number is 618 475 239. Call it.",
+"Te han mandado una fecha.": "You've been sent a date.",
+"¿Qué app del móvil sirve para ir a una fecha concreta?": "Which app on the phone lets you go to a specific date?",
+"Ve en el Calendario al 26 de abril de 2004 y toca ese día. Para cambiar de año, toca el nombre del mes.": "In the Calendar, go to 26 April 2004 and tap that day. To change the year, tap the name of the month.",
+"Fíjate en lo que se ilumina y en cómo suena.": "Pay attention to what lights up and how it sounds.",
+"Es un juego de repetir: cada ronda añade uno más.": "It's a repeat-after-me game: each round adds one more.",
+"Resuelto por ti: sale la palabra XJ7K2.": "Solved for you: the word XJ7K2 appears.",
+"Hay algo encendido en la pantalla que normalmente no está.": "Something is lit on the display that normally isn't.",
+"Esa letra tiene que ver con la memoria.": "That letter has to do with memory.",
+"Pulsa mr.": "Press mr.",
+"Hay que llegar al número de arriba con las cifras encendidas.": "You have to reach the number at the top using the lit digits.",
+"Cada cifra se usa una vez y entre cifra y cifra va una operación. La calculadora va calculando en orden.": "Each digit is used once, with an operation between digits. The calculator works things out in order.",
+"Resuelto por ti: en la memoria queda 4RMSTR0NG.": "Solved for you: 4RMSTR0NG is left in the memory.",
+"Para conectarte necesitas dos cosas: saber cuál es la red buena y su contraseña.": "To connect you need two things: which network is the right one, and its password.",
+"Ninguna de las dos está en Ajustes: aparecen en otras partes del móvil. Ojo, hay redes muy parecidas.": "Neither of them is in Settings: they turn up in other parts of the phone. Careful, some networks look very alike.",
+"La red es XJ7K2 y la contraseña 4RMSTR0NG, con ceros y no con la letra O.": "The network is XJ7K2 and the password is 4RMSTR0NG, with zeros, not the letter O.",
+"Fíjate en la imagen de la canción. ¿La has visto en otra app?": "Look at the song's artwork. Have you seen it in another app?",
+"Es la pantalla del temporizador del Reloj.": "It's the Timer screen from the Clock.",
+"Pon 2 minutos y 47 segundos en el temporizador y dale a Iniciar.": "Set the timer to 2 minutes 47 seconds and tap Start.",
+"Las piezas del mapa se pueden mover.": "The pieces of the map can be moved.",
+"Cuando lo montes, fíjate en la forma de la ruta, no en el lugar.": "Once it's put together, look at the shape of the route, not the place.",
+"Resuelto por ti: la ruta dibuja 4825.": "Solved for you: the route draws 4825.",
+"Los botones de más y menos se pueden tocar.": "The plus and minus buttons can be tapped.",
+"Tocar uno no cambia solo ese. El objetivo es dejarlos todos en verde.": "Tapping one doesn't change only that one. The goal is to turn them all green.",
+"Resuelto por ti: aparece OYE a 104,70.": "Solved for you: OYE appears at 104.70.",
+"No sabes la contraseña, pero hay otra forma de entrar.": "You don't know the password, but there's another way in.",
+"Las respuestas a las preguntas están apuntadas en el móvil.": "The answers to the questions are written down on the phone.",
+"Están en Notas, en \"Por si acaso\", con las letras revueltas: Luna, Nueva York, Laura y Harry. Después instala Oye.": "They're in Notes, in \"Just in case\", with the letters scrambled: Luna, New York, Laura and Harry. Then install Oye.",
+"Aquí solo hay ruido: hay que dar con la emisora exacta.": "There's only static here: you need to find the exact station.",
+"El número de la emisora está en otra parte del móvil.": "The station's number is somewhere else on the phone.",
+"Pon 104,7 y dale a Sintonizar.": "Set it to 104.7 and tap Tune.",
+"Se abre con giros a izquierda y derecha hasta ciertos números.": "It opens by turning left and right to certain numbers.",
+"La combinación aparece en otra parte del móvil, con letras y números.": "The combination appears somewhere else on the phone, with letters and numbers.",
+"Izquierda hasta 3, derecha hasta 7, izquierda hasta 1, derecha hasta 5, y Abrir.": "Left to 3, right to 7, left to 1, right to 5, then Open.",
+"Cada tecla suena distinto: se abre con una melodía.": "Each key sounds different: it opens with a melody.",
+"La melodía suena en otra parte del móvil. Las teclas van de grave, a la izquierda, a aguda, a la derecha.": "The melody plays somewhere else on the phone. The keys go from low, on the left, to high, on the right.",
+"Contando desde la izquierda: cuarta, segunda, quinta, primera y tercera.": "Counting from the left: fourth, second, fifth, first and third.",
+"Son cuatro cifras.": "It's four digits.",
+"No están escritas en ningún sitio: aparecen dibujadas.": "They aren't written anywhere: they appear drawn.",
+"Para llamar o conectarte, antes tienes que quitar el modo avión.": "To make calls or connect, first you need to turn off Airplane Mode.",
+"Mira la única foto que hay en el móvil.": "Look at the only photo on the phone.",
+"Fíjate en la pantalla de la calculadora.": "Look closely at the calculator's display.",
+"Escucha la canción del iPod.": "Listen to the song on the iPod.",
+"Los números de la Bolsa se pueden tocar.": "The numbers in Stocks can be tapped.",
+"Ahora que tienes Internet, vuelve a las apps que antes no cargaban.": "Now that you have Internet, go back to the apps that wouldn't load before.",
+"La caja fuerte tiene tres cerraduras. Mira cuáles te faltan.": "The safe has three locks. Check which ones you still need."
+};
+const EN_RULES = [
+  [/^(\d+) intentos fallidos$/, '$1 Failed Passcode Attempts'], [/^1 intento fallido$/, '1 Failed Passcode Attempt'],
+  [/^Notas \((\d+)\)$/, 'Notes ($1)'], [/^Entrada \((\d+)\)$/, 'Inbox ($1)'], [/^Pregunta (\d+) de (\d+)$/, 'Question $1 of $2'],
+  [/^Introduce la contraseña de "(.*)"$/, 'Enter the password for "$1"'],
+  [/^(\d+) días?, (\d+) h$/, '$1 days, $2 h'],
+  [/^1 fotos?$/, '1 photo'], [/^(\d+) fotos$/, '$1 photos'], [/^Actualizado (.*)$/, 'Updated $1'], [/^http:\/\/tienda(.*)$/, (m, a) => 'http://store' + a.replace('recuperar', 'reset')],
+  [/^Sí, ver pista \(\+(.*)\)$/, 'Yes, show hint (+$1)'],
+  [/^(.*): disponible en (\d+:\d\d)$/, (m, a, b) => trStr(a) + ': available in ' + b],
+  [/^(.*) \(\+(\d+ (?:min|s))\)$/, (m, a, b) => trStr(a) + ' (+' + b + ')'],
+  [/^Tiempo sumado por pistas: (.*)$/, (m, a) => 'Time added by hints: ' + (a === 'nada' ? 'none' : a)],
+  [/^(\S+) jugando$/, '$1 playing'], [/^\+(\d+) min por 1 pista$/, '+$1 min for 1 hint'], [/^\+(\d+) min por (\d+) pistas$/, '+$1 min for $2 hints'],
+];
+function trStr(k) {
+  if (Object.prototype.hasOwnProperty.call(EN_DICT, k)) return EN_DICT[k];
+  for (const [re, to] of EN_RULES) if (re.test(k)) return k.replace(re, to);
+  return null;
+}
+function trText(node) {
+  const t = node.data, k = t.trim(); if (!k || k.length > 400) return;
+  const r = trStr(k); if (r != null && r !== k) node.data = t.replace(k, r);
+}
+function trTree(root) {
+  if (root.nodeType === 3) { trText(root); return; }
+  if (root.nodeType !== 1) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) trText(n);
+  [root, ...root.querySelectorAll('[aria-label],[placeholder]')].forEach(e => ['aria-label', 'placeholder'].forEach(a => { const v = e.getAttribute && e.getAttribute(a); const r = v && trStr(v.trim()); if (r) e.setAttribute(a, r); }));
+}
+if (EN) {
+  trTree(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'characterData') trText(m.target); else m.addedNodes.forEach(trTree);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
 const screenEl = $('#screen'), device = $('#device');
 let S = 1;
 function fit() {
@@ -615,8 +989,8 @@ function click(freq = 1800, dur = 0.025, vol = 0.06) {
 }
 
 /* ---------- Fechas ---------- */
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIAS = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const hm = d => d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
 
@@ -975,7 +1349,7 @@ function tick() {
   const d = new Date();
   $('#sTime').textContent = hm(d);
   $('#lockTime').textContent = hm(d);
-  $('#lockDate').textContent = cap(DIAS[d.getDay()]) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  $('#lockDate').textContent = EN ? DIAS[d.getDay()] + ', ' + MESES[d.getMonth()] + ' ' + d.getDate() : cap(DIAS[d.getDay()]) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
   refreshLiveIcons();
 }
 tick(); setInterval(tick, 1000);
@@ -1485,7 +1859,9 @@ APPS.ajustes = {
           { label: 'Red', value: CONFIG.carrier }, { label: 'Canciones', value: '0' }, { label: 'Vídeos', value: '0' }, { label: 'Fotos', value: String(PHOTOS.length) },
           { label: 'Capacidad', value: '7,3 GB' }, { label: 'Disponible', value: '6,1 GB' }, { label: 'Versión', value: '1.1.4' }, { label: 'Modelo', value: 'MA712LL' }, { label: 'N.º de serie', value: '7T7××××××××' } ] }]) }) }] },
         { rows: [{ label: 'Bloqueo automático', value: '1 minuto', onClick: () => {} }, { label: 'Bloqueo con código', value: 'Activado', onClick: () => showAlert('Bloqueo con código', 'Para cambiar el código necesitas saber el actual.') }] },
-        { rows: [{ label: 'Fecha y hora', onClick: () => {} }, { label: 'Teclado', onClick: () => {} }, { label: 'Internacional', onClick: () => {} }] },
+        { rows: [{ label: 'Fecha y hora', onClick: () => {} }, { label: 'Teclado', onClick: () => {} }, { label: 'Idioma', value: EN ? 'English' : 'Español', onClick: () => nav.push({ title: 'Idioma', el: groupedEl([{ rows: [
+          { label: 'Español', check: true, checked: !EN, onClick: () => { if (EN) { store.set('lang', 'es'); location.reload(); } } },
+          { label: 'English', check: true, checked: EN, onClick: () => { if (!EN) { store.set('lang', 'en'); location.reload(); } } }] }]) }) }] },
         { rows: [{ label: 'Restablecer', onClick: () => showConfirm('Restablecer', 'Se borrará toda la partida: el progreso, el tiempo y las pistas usadas.', 'Borrar', resetGame) }] },
       ]) });
     }
@@ -1504,7 +1880,7 @@ APPS.calculadora = {
       <button class="ck" data-k="7">7</button><button class="ck" data-k="8">8</button><button class="ck" data-k="9">9</button><button class="ck op" data-k="-">−</button>
       <button class="ck" data-k="4">4</button><button class="ck" data-k="5">5</button><button class="ck" data-k="6">6</button><button class="ck op" data-k="+">+</button>
       <button class="ck" data-k="1">1</button><button class="ck" data-k="2">2</button><button class="ck" data-k="3">3</button><button class="ck eq" data-k="=">=</button>
-      <button class="ck zero" data-k="0"><span class="z">0</span></button><button class="ck" data-k=".">,</button></div></div>`;
+      <button class="ck zero" data-k="0"><span class="z">0</span></button><button class="ck" data-k=".">${EN ? '.' : ','}</button></div></div>`;
     let disp = '0', acc = null, op = null, fresh = true, mem = 0;
     const v = $('.v', el), m = $('.m', el), tg = $('.tg', el), rt = $('.rt', el), dispEl = $('.disp', el);
     const fmt = n => {
@@ -1534,7 +1910,7 @@ APPS.calculadora = {
       const [digits, target] = ROUNDS[game.r];
       m.textContent = (game.r + 1) + '/' + ROUNDS.length;
       setZ(tg, '→ ' + target);
-      setZ(v, game.acc != null ? fmt(game.acc).replace('.', ',') : '0');
+      setZ(v, game.acc != null ? (EN ? fmt(game.acc) : fmt(game.acc).replace('.', ',')) : '0');
       dispEl.style.fontSize = '54px';
       rt.textContent = '';
       $$('.ck', el).forEach(b => {
@@ -1553,7 +1929,7 @@ APPS.calculadora = {
       if (game) { paintGame(); return; }
       $$('.ck', el).forEach(b => b.classList.remove('off', 'lit'));
       tg.textContent = ''; rt.textContent = '';
-      setZ(v, disp.replace('.', ','));
+      setZ(v, EN ? disp : disp.replace('.', ','));
       dispEl.style.fontSize = disp.length > 8 ? '40px' : '54px';
       m.textContent = 'm';
       $$('.ck.op', el).forEach(b => b.classList.toggle('on', fresh && op === b.dataset.k));
@@ -1610,7 +1986,7 @@ APPS.notas = {
   build(el) {
     let notes = store.get('notas2', []);
     // Nota que viene en el móvil: se puede leer, pero no editar ni borrar
-    const FIXED = [{ id: 'porsiacaso', fixed: true, t: new Date(2009, 3, 12, 22, 41).getTime(), text: 'Por si acaso\n\n1 · NULA\n2 · VANUE KROY\n3 · ARULA\n4 · HYRRA' }];
+    const FIXED = [{ id: 'porsiacaso', fixed: true, t: new Date(2009, 3, 12, 22, 41).getTime(), text: T('Por si acaso\n\n1 · NULA\n2 · VANUE KROY\n3 · ARULA\n4 · HYRRA', 'Just in case\n\n1 · NULA\n2 · WEN KROY\n3 · ARULA\n4 · HYRRA') }];
     let shown = [];
     const save = () => store.set('notas2', notes);
     const nav = Nav(el, { style: 'notes' });
@@ -1991,7 +2367,7 @@ APPS.reloj = {
    Con cualquier tiempo, al terminar avisa normal. Con 2:47 exactos (lo que dura la
    canción del iPod) no avisa: muestra la combinación del dial de la Caja Fuerte. */
 const TIMER = { m: 1, s: 0, end: 0, total: 0, iv: null, combo: false, view: null };
-function timerCombo() { const k = 'reloj', e = CONFIG.comboEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return o; }
+function timerCombo() { const k = 'reloj', e = CONFIG.comboEnc; let o = ''; for (let i = 0; i < e.length; i += 2) o += String.fromCharCode(parseInt(e.substr(i, 2), 16) ^ k.charCodeAt((i / 2) % k.length)); return EN ? o.replace(/I/g, 'L').replace(/D/g, 'R') : o; }
 function startTimer(total) {
   stopTimer(); TIMER.total = total; TIMER.end = Date.now() + total * 1000; TIMER.combo = false;
   TIMER.iv = setInterval(() => { if (Date.now() >= TIMER.end) finishTimer(); }, 250);
@@ -2038,8 +2414,9 @@ APPS.bolsa = {
     /* Puzzle "apaga las luces": tocar la etiqueta de un índice cambia su color y el de
        los que tiene justo encima y debajo. Empieza con los dos del medio en rojo; la única
        solución es tocar los cuatro una vez (en cualquier orden). Con todos en verde aparece OYE. */
-    const IDX = [['NASDAQ', '2.035,18', '0,82'], ['DOW J', '10.418,52', '1,15'], ['S&P 500', '1.122,20', '0,37'], ['IBEX 35', '8.415,30', '2,04']];
-    const OYE = ['OYE', '104,70', '1,47'];
+    const num = x => EN ? x.replace(/[.,]/g, c => c === '.' ? ',' : '.') : x;
+    const IDX = [['NASDAQ', '2.035,18', '0,82'], ['DOW J', '10.418,52', '1,15'], ['S&P 500', '1.122,20', '0,37'], ['IBEX 35', '8.415,30', '2,04']].map(r => r.map(num));
+    const OYE = ['OYE', '104,70', '1,47'].map(num);
     let solved = store.get('oye', false);
     let green = solved ? [true, true, true, true] : [true, false, false, true];
     const rowsData = () => solved ? [...IDX, OYE] : IDX;
@@ -2375,7 +2752,8 @@ APPS.safari = {
       const inp = $('#sfAns', pg);
       const go = () => {
         if (!inp.value.trim()) return;
-        if (hashCode(normText(inp.value)) === CONFIG.secHash[n]) { click(1300, .06, .05); if (n + 1 < QS.length) question(n + 1); else { store.set('tienda', true); shop(true); } }
+        const ans = normText(inp.value) === 'newyork' ? 'nuevayork' : normText(inp.value);
+        if (hashCode(ans) === CONFIG.secHash[n]) { click(1300, .06, .05); if (n + 1 < QS.length) question(n + 1); else { store.set('tienda', true); shop(true); } }
         else { $('.werr', pg).textContent = 'Respuesta incorrecta'; inp.value = ''; click(110, .3, .07); }
       };
       $('#sfNext', pg).onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -2462,7 +2840,7 @@ APPS.oye = {
     function stopStation() { station = null; led.classList.remove('on'); setNoise(.12); }
     function update(save = true) {
       f = Math.round(Math.min(MAX, Math.max(MIN, f)) * 10) / 10;
-      freqEl.textContent = f.toFixed(1).replace('.', ',');
+      freqEl.textContent = EN ? f.toFixed(1) : f.toFixed(1).replace('.', ',');
       needle.setAttribute('x', 10 + (f - MIN) / (MAX - MIN) * 280 - 1.2);
       if (save) store.set('oyeFreq', f);
     }
