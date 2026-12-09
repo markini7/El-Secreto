@@ -1,4 +1,4 @@
-# El Secreto
+# Unlock This Phone
 
 Juego de misterio que ocurre dentro de un teléfono antiguo de pantalla táctil.
 El jugador empieza con el móvil bloqueado y tiene que investigar para descubrir el código.

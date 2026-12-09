@@ -1,6 +1,6 @@
 {
-  "name": "El Secreto",
-  "short_name": "El Secreto",
+  "name": "Unlock This Phone",
+  "short_name": "Unlock Phone",
   "start_url": ".",
   "display": "standalone",
   "orientation": "portrait",
