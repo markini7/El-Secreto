@@ -554,13 +554,10 @@ const CONFIG = {
   dateHash: 'a6ajp5yyg1',
   // Número del primer paso de la prueba (solo su huella)
   callHash: '25dvn5i42vb',
-  // En inglés el número es estadounidense (de los reservados para ficción, 555-01xx)
-  callHashEN: '21sgyyio213',
   // El código no se guarda tal cual, sino su huella (hash). Para cambiarlo,
   // abre la consola del navegador, ejecuta hashCode('1234') y pega el resultado aquí.
   passHash: '1tv9rmqxqxq',
   carrier: 'ES Móvil',
-  carrierEN: 'US Mobile',
 };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -583,7 +580,6 @@ const store = {
 const LANG = (() => { const l = store.get('lang', null); if (l === 'es' || l === 'en') return l; return /^es/i.test(navigator.language || '') ? 'es' : 'en'; })();
 const EN = LANG === 'en';
 const T = (es, en) => EN ? en : es;
-if (EN) CONFIG.carrier = CONFIG.carrierEN;
 document.documentElement.lang = LANG;
 const EN_DICT = {
 "desliza para desbloquear": "slide to unlock",
@@ -865,7 +861,7 @@ const EN_DICT = {
 "Son ciudades. En el móvil hay un sitio donde salen esas mismas ciudades.": "They're cities. Somewhere on the phone those same cities appear.",
 "La foto del carrete no es una captura cualquiera.": "The photo in the camera roll isn't just any screenshot.",
 "Fíjate en los números de las teclas de la foto: no están donde deberían.": "Look at the numbers on the keys in the photo: they aren't where they should be.",
-"El número es 618 475 239. Llámalo.": "The number is (312) 555-0194. Call it.",
+"El número es 618 475 239. Llámalo.": "The number is 618 475 239. Call it.",
 "Te han mandado una fecha.": "You've been sent a date.",
 "¿Qué app del móvil sirve para ir a una fecha concreta?": "Which app on the phone lets you go to a specific date?",
 "Ve en el Calendario al 26 de abril de 2004 y toca ese día. Para cambiar de año, toca el nombre del mes.": "In the Calendar, go to 26 April 2004 and tap that day. To change the year, tap the name of the month.",
@@ -1040,9 +1036,7 @@ const ADD_ICON = '<svg width="30" height="22" viewBox="0 0 30 22" fill="#fff"><c
 // La única foto del móvil: una captura de la app Teléfono con los números del teclado
 // desordenados. Cada número indica en qué orden se pulsa esa tecla.
 function keypadPhoto() {
-  // Cada número dice en qué orden se pulsa esa tecla. En inglés hay teclas que se pulsan
-  // varias veces (llevan varios números) y teclas que no se pulsan (vacías).
-  const labels = EN ? ['2 8', 3, 1, 10, '4 5 6', '', '', '', 9, '*', 7, '#'] : [2, 7, 8, 4, 6, 1, 5, 3, 9, '*', 0, '#'];
+  const labels = [2, 7, 8, 4, 6, 1, 5, 3, 9, '*', 0, '#'];
   const letters = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ', '', '+', ''];
   const W = 320, top = 106, tabH = 49, padH = 480 - top - tabH, rowH = (padH - 4) / 5, colW = (W - 2) / 3;
   let keys = '';
@@ -2085,8 +2079,8 @@ let CHATS = store.get('sms', []);
 const saveChats = () => store.set('sms', CHATS);
 const normNum = n => { let d = String(n).replace(/\D/g, ''); if (d.length === 13 && d.startsWith('0034')) d = d.slice(4); if (d.length === 11 && d.startsWith('34')) d = d.slice(2); if (d.length === 11 && d.startsWith('1')) d = d.slice(1); return d; };
 const fmtNum = n => { const d = normNum(n); return d.length === 9 ? d.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') : d.length === 10 ? d.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3') : String(n); };
-// El número de la prueba: el español o el estadounidense (valen los dos en cualquier idioma)
-const isTestNum = n => { const h = hashCode(normNum(n)); return h === CONFIG.callHash || h === CONFIG.callHashEN; };
+// El número de la prueba (el mismo en los dos idiomas)
+const isTestNum = n => hashCode(normNum(n)) === CONFIG.callHash;
 function chatFor(num) { const d = normNum(num); let c = CHATS.find(x => x.num === d); if (!c) { c = { num: d, msgs: [], unread: 0 }; CHATS.push(c); } return c; }
 const fmtWhen = t => { const d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? hm(d) : d.getDate() + '/' + (d.getMonth() + 1) + '/' + String(d.getFullYear()).slice(2); };
 function updateBadges() {
