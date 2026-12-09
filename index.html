@@ -1566,7 +1566,9 @@ function showConfirm(title, msg, okLabel, fn) {
   L.querySelector('[data-a=ok]').onclick = () => { hideAlert(); fn(); };
 }
 function resetGame() {
-  try { Object.keys(localStorage).filter(k => k.startsWith('elsecreto.')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  // Se conserva 'gc' para que una segunda partida no cuente como otro jugador.
+  try { Object.keys(localStorage).filter(k => k.startsWith('elsecreto.') && k !== 'elsecreto.gc').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { GC.send('reinicia', 'Reinicia la partida'); GC.flush(); } catch (e) {}
   location.reload();
 }
 
@@ -3271,6 +3273,67 @@ function lockHint() {
 $('#passHint').addEventListener('pointerdown', e => e.stopPropagation());
 $('#passHint').addEventListener('click', e => { e.stopPropagation(); click(1400, .02, .03); lockHint(); });
 if (store.get('fails', 0) >= 3 && !store.get('jugando', false)) $('#pass').classList.add('hint');
+
+/* =========================================================
+   ESTADÍSTICAS (GoatCounter)
+   Cada jugador manda cada hito una sola vez: así cada número del panel
+   es "cuántas personas han llegado hasta aquí". No se manda nada personal.
+   ========================================================= */
+const GC = {
+  sent: store.get('gc', null),
+  queue: [],
+  send(path, title) {
+    if (!this.sent) return;
+    if (this.sent[path]) return;
+    this.sent[path] = 1; store.set('gc', this.sent);
+    this.queue.push({ path, title, event: true });
+    this.flush();
+  },
+  flush() {
+    const g = window.goatcounter;
+    if (!g || !g.count) return;
+    while (this.queue.length) { try { g.count(this.queue.shift()); } catch (e) {} }
+  }
+};
+setInterval(() => GC.flush(), 3000);
+const GC_STEPS = () => [
+  ['desbloquea', 'Desbloquea el móvil', () => flag('jugando')],
+  ...HINTS.filter(H => H.id !== 'bloqueo').flatMap(H => [
+    ['empieza-' + H.id, 'Empieza · ' + H.t, H.show],
+    ['resuelve-' + H.id, 'Resuelve · ' + H.t, H.done]]),
+  ['wifi-conectado', 'Se conecta al Wi-Fi', () => !!settings.wifiNet],
+  ['fin', 'Abre la caja fuerte', gameOver],
+];
+function gcCheck(silent) {
+  for (const [p, t, c] of GC_STEPS()) {
+    let ok = false; try { ok = !!c(); } catch (e) {}
+    if (!ok) continue;
+    if (silent) GC.sent[p] = 1; else GC.send(p, t);
+  }
+  const st = hintState();
+  for (const id in st) for (let i = 1; i <= st[id].n; i++) {
+    const H = HINTS.find(x => x.id === id), p = 'pista-' + id + '-' + i;
+    if (silent) GC.sent[p] = 1; else GC.send(p, 'Pista ' + (i === 3 ? 'solución' : i) + ' · ' + (H ? H.t : id));
+  }
+  store.get('sigue', []).forEach((n, i) => { const p = 'sigo-' + (i + 1); if (silent) GC.sent[p] = 1; else GC.send(p, '¿Por dónde sigo? · pista ' + (i + 1)); });
+  if (gameOver()) {
+    const min = store.get('tiempoFinal', 0) / 60000, pen = store.get('penalFinal', 0);
+    const tramo = min < 30 ? 'menos de 30 min' : min < 60 ? '30 a 60 min' : min < 120 ? '1 a 2 h' : 'más de 2 h';
+    const p = 'fin-tiempo-' + tramo.replace(/ /g, '-'), q = pen ? 'fin-con-pistas' : 'fin-sin-pistas';
+    if (silent) { GC.sent[p] = 1; GC.sent[q] = 1; }
+    else { GC.send(p, 'Termina en ' + tramo + ' (sin contar pistas)'); GC.send(q, pen ? 'Termina usando pistas' : 'Termina sin pistas'); }
+  }
+  if (silent) store.set('gc', GC.sent);
+}
+if (!GC.sent) {
+  // Quien ya jugaba antes de añadir esto: se apunta lo que ya tenía, sin mandarlo.
+  GC.sent = {};
+  if (store.get('jugando', false)) gcCheck(true);
+  store.set('gc', GC.sent);
+}
+GC.send('abre', 'Abre el juego');
+GC.send('idioma-' + LANG, 'Juega en ' + (EN ? 'inglés' : 'español'));
+setInterval(() => gcCheck(false), 2000);
 
 /* Evita que la pantalla se desplace al enfocar elementos */
 [screenEl, device, $('#stage')].forEach(x => x.addEventListener('scroll', () => { x.scrollTop = 0; x.scrollLeft = 0; }));
