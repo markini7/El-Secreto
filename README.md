@@ -9,7 +9,7 @@ Versión base de la interfaz, todavía sin misterio:
 
 - Pantalla de bloqueo con "desliza para desbloquear". El fondo (incrustado en el HTML) es la foto de Buzz Aldrin en la Luna
   (Apolo 11, NASA, AS11-40-5875: Aldrin saludando a la bandera, dominio público) y el código es el año de esa foto.
-- Bloqueo por intentos fallidos como en un iPhone real: 6 fallos = 1 minuto, 7 = 5 min, 8 = 15 min, 9 o más = 60 min.
+- Se puede fallar el código sin límite; a partir del tercer fallo aparece un botón de pista.
 - El código no aparece tal cual en el archivo: solo se guarda su huella (hash).
 - El móvil está vacío salvo lo que forma parte de la prueba, y empieza con el modo avión activado.
 - Primer paso: en Fotos hay un teclado con los números desordenados (cada número indica en qué orden

@@ -102,7 +102,7 @@ button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
 @keyframes shake{0%,100%{transform:none}15%{transform:translateX(-14px)}30%{transform:translateX(12px)}45%{transform:translateX(-9px)}60%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
 .pbox{width:61px;height:54px;border-radius:6px;background:linear-gradient(#e6e6e6,#fff 40%);box-shadow:inset 0 2px 4px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 .pbox.f::after{content:"";width:14px;height:14px;border-radius:50%;background:#111}
-#passHint{display:none;position:absolute;right:10px;top:10px;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:bold;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
+#passHint{display:none;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);height:30px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:bold;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35)}
 #pass.hint #passHint{display:block}
 .hsheet{position:absolute;inset:0;z-index:170;display:flex;flex-direction:column;background:#c5ccd4}
 .hsheet .hscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -1033,10 +1033,11 @@ function hashCode(s) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
-/* Bloqueo por intentos fallidos, como en un iPhone de verdad:
-   6 fallos = 1 minuto, 7 = 5 minutos, 8 = 15 minutos, 9 o más = 60 minutos cada vez */
-let fails = store.get('fails', 0), lockUntil = store.get('lockUntil', 0);
-const lockMinutes = n => n < 6 ? 0 : n === 6 ? 1 : n === 7 ? 5 : n === 8 ? 15 : 60;
+/* Se puede fallar el código todas las veces que haga falta: el móvil no se desactiva.
+   A partir del tercer fallo aparece el botón de pista. */
+let fails = store.get('fails', 0), lockUntil = 0;
+store.set('lockUntil', 0);
+const lockMinutes = () => 0;
 function updateDisabled() {
   const left = lockUntil - Date.now(), dis = left > 0;
   $('#pass').classList.toggle('disabled', dis);
@@ -1068,7 +1069,7 @@ function checkCode() {
   const bx = $('#passBoxes'); bx.classList.remove('shake'); void bx.offsetWidth; bx.classList.add('shake');
   if (navigator.vibrate) navigator.vibrate(200);
   $('#passMsg').textContent = fails === 1 ? '1 intento fallido' : `${fails} intentos fallidos`;
-  if (fails >= 3) $('#pass').classList.add('hint');
+  if (fails >= 3 && !store.get('jugando', false)) $('#pass').classList.add('hint');
   code = ''; setTimeout(drawBoxes, 250);
   const m = lockMinutes(fails);
   if (m) { lockUntil = Date.now() + m * 60000; store.set('lockUntil', lockUntil); setTimeout(updateDisabled, 450); }
@@ -1102,7 +1103,7 @@ function fmtPlay(ms) {
 function unlock() {
   if (!store.get('jugando', false)) { store.set('jugando', true); PLAY.last = Date.now(); }
   state.locked = false;
-  hidePass();
+  hidePass(); $('#pass').classList.remove('hint');
   const lock = $('#lock');
   lock.classList.add('opening');
   screenEl.classList.remove('locked');
