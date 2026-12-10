@@ -916,8 +916,8 @@ const EN_RULES = [
   [/^(\d+) días?, (\d+) h$/, '$1 days, $2 h'],
   [/^(\d+) de (\d+)$/, '$1 of $2'], [/^1 fotos?$/, '1 photo'], [/^(\d+) fotos$/, '$1 photos'], [/^Actualizado (.*)$/, 'Updated $1'], [/^http:\/\/tienda(.*)$/, (m, a) => 'http://store' + a.replace('recuperar', 'reset')],
   [/^Sí, ver pista \(\+(.*)\)$/, 'Yes, show hint (+$1)'],
-  [/^(.*): disponible en (\d+:\d\d)$/, (m, a, b) => trStr(a) + ': available in ' + b],
-  [/^(.*) \(\+(\d+ (?:min|s))\)$/, (m, a, b) => trStr(a) + ' (+' + b + ')'],
+  [/^(.*): disponible en (\d+:\d\d)$/, (m, a, b) => (trStr(a) ?? a) + ': available in ' + b],
+  [/^(.*) \(\+(\d+ (?:min|s))\)$/, (m, a, b) => (trStr(a) ?? a) + ' (+' + b + ')'],
   [/^Tiempo sumado por pistas: (.*)$/, (m, a) => 'Time added by hints: ' + (a === 'nada' ? 'none' : a)],
   [/^(\S+) jugando$/, '$1 playing'], [/^\+(\d+) min por 1 pista$/, '+$1 min for 1 hint'], [/^\+(\d+) min por (\d+) pistas$/, '+$1 min for $2 hints'],
 ];
